@@ -34,7 +34,21 @@
   button.primary:hover{filter:brightness(1.06);}
   button.wide{grid-column:1/3;}
   #loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;color:#6b5d4d;background:rgba(243,238,229,.9);}
-  @media(max-width:900px){#panel{width:210px;}#desc{right:220px;font-size:11px;}#hud h1{font-size:13px;}#hud .sub{display:none;}#bar{top:6px;padding:5px 8px;}.day{font-size:11px;min-width:60px;}.stage{font-size:11px;}button{font-size:11px;padding:7px 4px;}}
+  @media(max-width:900px){
+    #app{flex-direction:column;}
+    #view{flex:1;min-height:0;}
+    #panel{width:100%;flex:none;padding:6px 8px;border-left:none;border-top:1px solid #e2d5c3;}
+    #panel h2,#legend,#batches{display:none;}
+    .tools{padding:0;border-top:none;display:grid;grid-template-columns:repeat(3,1fr);gap:5px;}
+    .tools button{white-space:nowrap;font-size:11px;padding:8px 2px;}
+    button.wide{grid-column:auto;}
+    #hud{display:none;}
+    #bar{top:8px;padding:5px 8px;gap:6px;}
+    .day{font-size:11px;min-width:58px;padding:5px 8px;}
+    .stage{font-size:11px;max-width:72vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    #desc{left:12px;right:12px;bottom:10px;font-size:11px;line-height:1.5;padding:8px 10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  }
+  @media(max-width:900px) and (max-height:480px){#desc{display:none;}}
 </style>
 </head>
 <body>
@@ -1125,7 +1139,7 @@ const LANE_Z=[-10,10];                          // 上下两排巷道（Three Z�
 const BODY_L=94, BODY_W=32, BODY_H=26;
 const ENTRY_X=-48, CANDLE_X=66, LEAVE_X=100;   // 入口 / 照蛋台(箱体外) / 落盘滑出
 const SIDE_Z=[-22,22];                          // 侧面回流通道：机身外侧贴地通道（机器半宽16+车身半宽，不穿模）；蛋车在地面走，不飞到空中
-const HOME_POS=new THREE.Vector3(120,92,110), HOME_TGT=new THREE.Vector3(8,11,0);
+const HOME_POS=new THREE.Vector3(122,80,128), HOME_TGT=new THREE.Vector3(20,13,0);
 
 const PALETTE=['#e0a800','#4caf50','#2196f3','#ff9800','#f44336','#7e57c2','#26a69a','#ec407a'];
 const colorOf=b=>PALETTE[(b-1)%PALETTE.length];
@@ -1154,7 +1168,7 @@ const steps=[
 const wrap=document.getElementById('canvas-wrap');
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(46,wrap.clientWidth/wrap.clientHeight,0.1,2000);
-camera.position.set(120,92,110);
+camera.position.set(122,80,128);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
 renderer.setSize(wrap.clientWidth,wrap.clientHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -1281,14 +1295,6 @@ function updateBatchList(step){
   document.getElementById('batchList').textContent=arr.join('  →  ');
 }
 
-function focusCamera(x,y,z,px,py,pz){ // 线性缓动相机到指定位置/目标
-  const t0=performance.now(),fp=camera.position.clone(),ft=controls.target.clone();
-  return new Promise(res=>{function step(t){const k=Math.min(1,(t-t0)/800),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
-    camera.position.set(fp.x+(px-fp.x)*e,fp.y+(py-fp.y)*e,fp.z+(pz-fp.z)*e);
-    controls.target.set(ft.x+(x-ft.x)*e,ft.y+(y-ft.y)*e,ft.z+(z-ft.z)*e);
-    if(k<1)requestAnimationFrame(step);else res();}requestAnimationFrame(step);});
-}
-
 /* 链式顶推：入口塞入一辆新车，整列车像活塞一样同时向前挪一格，出口端最前的车被顶出去。
    物理约束：每辆车以相同速度、相同距离同步平移（dur 一致），因此全程保持一个车位间距，绝不重合/穿模。 */
 async function chainPush(prevMap,step,incoming){
@@ -1334,7 +1340,6 @@ async function renderStep(i){
     await Promise.all(els.map(c=>animTo(c,{x:CANDLE_X,y:0,z:LANE_Z[c.lane]},850)));
     els.forEach(c=>{c.checking=true;drawLabel(c);});
     setCandle(true);
-    focusCamera(CANDLE_X-4,13,0, CANDLE_X+34,40,58); // 聚焦照蛋台
     await sleep(1500); busy=false; updBtns(); return;
   }
   if(step.action==='leaving'){
@@ -1343,7 +1348,6 @@ async function renderStep(i){
     els.forEach(c=>{scene.remove(c.grp);carts.delete(key(c.batch,c.lane));});
   } else if(step.action==='returning'){
     setCandle(false);
-    focusCamera(HOME_TGT.x,HOME_TGT.y,HOME_TGT.z,HOME_POS.x,HOME_POS.y,HOME_POS.z); // 相机回全景
     const els=batchEls(step.target);
     els.forEach(c=>{c.checking=false;drawLabel(c);});
     // 照蛋后从出口侧向机身外侧横向移出（贴地 y=0，不升空、不退回巷道）
