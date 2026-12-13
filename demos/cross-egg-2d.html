@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>巷道机交叉上孵工艺可视化（鸭型 · 双排巷道）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg,#f8f3ea 0%,#eee3d2 100%);
+    color:#2f2418; min-height:100vh;
+  }
+  body{ padding:20px; transition:padding .3s ease; }
+  .container{ max-width:1360px; margin:0 auto; }
+  h1{ font-size:22px; margin-bottom:6px; }
+  .subtitle{ color:#8d7a66; font-size:13px; margin-bottom:20px; }
+  .card{ background:#fffdfa; border-radius:14px; padding:22px; box-shadow:0 4px 20px rgba(0,0,0,.06); margin-bottom:18px; overflow:hidden; }
+
+  .status-bar{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:14px; }
+  .day-counter{ background:#2f2418; color:#f5b13d; padding:8px 16px; border-radius:8px; font-weight:700; font-size:14px; letter-spacing:.5px; min-width:92px; text-align:center; }
+  .day-counter.flash{ animation:counter-flash .6s ease; }
+  @keyframes counter-flash{ 50%{ background:#c26613; color:#2f2418; } }
+  .stage-name{ font-size:15px; font-weight:700; }
+  .legend{ margin-left:auto; display:flex; gap:14px; align-items:center; font-size:12px; color:#8d7a66; flex-wrap:wrap; }
+  .legend i{ display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-1px; margin-right:4px; }
+
+  .stage-wrapper{ width:100%; position:relative; overflow:hidden; transition:height .3s ease; }
+  .stage{ width:1320px; height:640px; transform-origin:top left; position:relative; }
+
+  /* 巷道机俯视箱体 */
+  .machine{ position:absolute; left:80px; top:120px; width:880px; height:430px;
+    background:#f2ebdf; border:3px solid #cbb99f; border-radius:18px;
+    box-shadow:inset 0 0 0 6px #faf6ef, 0 6px 18px rgba(0,0,0,.08); }
+  .corridor{ position:absolute; left:12px; right:64px; top:173px; height:54px;
+    background:repeating-linear-gradient(90deg,#e8dcc8,#e8dcc8 26px,#e0d2ba 26px,#e0d2ba 28px);
+    border-top:2px dashed #cbb99f; border-bottom:2px dashed #cbb99f; border-radius:6px;
+    display:flex; align-items:center; justify-content:center; color:#a08e74; font-weight:700; font-size:13px; letter-spacing:6px; }
+  .lane-cap{ position:absolute; left:14px; font-size:12px; color:#a3927b; font-weight:700; letter-spacing:2px; }
+  .lane-cap.top{ top:8px; }
+  .lane-cap.bottom{ top:270px; }
+
+  .track{ position:absolute; left:15px; right:64px; display:grid; grid-template-columns:repeat(5,1fr); gap:10px; }
+  .track.top{ top:30px; height:145px; }
+  .track.bottom{ top:228px; height:145px; }
+  .slot-bg{ background:#faf5ec; border:2px dashed #e2d5c3; border-radius:12px; position:relative; }
+  .slot-bg .slot-no{ position:absolute; top:5px; left:8px; font-size:11px; color:#a3927b; font-weight:600; }
+
+  /* 入口 / 出口控制柜 */
+  .entry-label{ position:absolute; left:6px; top:120px; height:430px; width:64px;
+    writing-mode:vertical-rl; text-orientation:upright; background:linear-gradient(180deg,#4caf50,#2e7d32);
+    color:#fffdfa; border-radius:12px; display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:14px; letter-spacing:4px; }
+  .cabinet{ position:absolute; right:8px; top:24px; width:50px; height:382px;
+    background:linear-gradient(180deg,#d32f2f,#9b1c1c); color:#fff; border-radius:10px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+    box-shadow:0 2px 8px rgba(0,0,0,.2); }
+  .cabinet .scr{ font-size:20px; }
+  .cabinet .cab-txt{ writing-mode:vertical-rl; text-orientation:upright; font-weight:700; font-size:12px; letter-spacing:2px; }
+  .exit-tag{ position:absolute; left:966px; top:120px; height:430px; width:44px;
+    writing-mode:vertical-rl; text-orientation:upright; background:linear-gradient(180deg,#ef5350,#c62828);
+    color:#fffdfa; border-radius:12px; display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:13px; letter-spacing:4px; }
+
+  /* 照蛋台 */
+  .candle-station{ position:absolute; left:1020px; top:120px; width:290px; height:430px;
+    border:2px dashed #e2d5c3; border-radius:16px; background:rgba(250,245,236,.55);
+    opacity:.35; transition:opacity .4s ease; }
+  .candle-station.on{ opacity:1; background:rgba(255,248,220,.85); border-color:#f5b13d; }
+  .candle-station .st-title{ position:absolute; top:10px; left:0; right:0; text-align:center;
+    font-size:13px; font-weight:700; color:#c26613; letter-spacing:2px; }
+  .bulb{ position:absolute; left:120px; width:50px; height:50px; font-size:34px;
+    display:flex; align-items:center; justify-content:center; filter:grayscale(.6); opacity:.5; transition:all .3s ease; }
+  .bulb.up{ top:118px; }
+  .bulb.down{ top:286px; }
+  .candle-station.on .bulb{ filter:none; opacity:1; animation:bulb-glow 1.1s ease-in-out infinite; }
+  @keyframes bulb-glow{ 0%,100%{ text-shadow:0 0 10px #ffd54f,0 0 20px #ffb300; } 50%{ text-shadow:0 0 22px #ffd54f,0 0 40px #ff8f00,0 0 60px #ff6f00; } }
+  .beam{ position:absolute; left:-2px; width:120px; height:150px; opacity:0; pointer-events:none; transition:opacity .3s ease; }
+  .beam.up{ top:78px; background:linear-gradient(90deg,rgba(255,214,79,0),rgba(255,214,79,.55)); clip-path:polygon(100% 42%,100% 60%,0 100%,0 0); }
+  .beam.down{ top:246px; background:linear-gradient(90deg,rgba(255,214,79,0),rgba(255,214,79,.55)); clip-path:polygon(100% 40%,100% 58%,0 100%,0 0); }
+  .candle-station.on .beam{ opacity:1; animation:beam-flick 1.1s ease-in-out infinite; }
+  @keyframes beam-flick{ 0%,100%{ opacity:.75; } 50%{ opacity:1; } }
+
+  /* 蛋车 */
+  .cart{ position:absolute; border-radius:12px; border:2px solid; z-index:2;
+    box-shadow:0 2px 6px rgba(0,0,0,.08); will-change:left,top,opacity,transform;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden; padding:4px; }
+  .cart .egg-rows{ position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; gap:5px; opacity:.35; }
+  .cart .egg-rows .r{ display:flex; justify-content:center; gap:6px; }
+  .cart .egg-rows .e{ width:9px; height:12px; border-radius:50%; background:currentColor; }
+  .cart .day{ position:relative; font-size:34px; font-weight:800; line-height:1; letter-spacing:-1px; }
+  .cart .day small{ font-size:12px; font-weight:500; margin-left:2px; opacity:.75; }
+  .cart .batch{ position:relative; font-size:11px; font-weight:700; margin-top:3px; opacity:.8; }
+  .cart .label{ position:relative; font-size:12px; margin-top:5px; font-weight:700; opacity:.9; letter-spacing:.5px; }
+  .cart.checking{ z-index:10; box-shadow:0 0 0 4px rgba(245,177,61,.5); animation:cart-flash .55s ease-in-out infinite; }
+  @keyframes cart-flash{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.05); } }
+  .cart.leaving{ transform:translateX(360px) scale(.7); opacity:0;
+    transition:transform 2.2s cubic-bezier(.55,0,.85,.25),opacity 1.8s ease-in .4s !important; z-index:1; pointer-events:none; }
+
+  .description{ font-size:13.5px; line-height:1.7; color:#6b5d4d; padding:14px 16px;
+    background:#faf5ec; border-left:4px solid #f5b13d; border-radius:6px; margin-top:20px; min-height:76px; }
+  .controls{ display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; align-items:center; }
+  button{ background:#2f2418; color:#fffdfa; border:none; padding:10px 20px; border-radius:8px;
+    font-size:14px; font-weight:600; cursor:pointer; transition:all .15s ease; font-family:inherit; }
+  button:hover{ background:#4a3423; transform:translateY(-1px); }
+  button:active{ transform:translateY(0); }
+  button.primary{ background:linear-gradient(135deg,#f5b13d,#c26613); color:#2f2418; }
+  button.primary:hover{ background:linear-gradient(135deg,#f7c26a,#d97706); }
+  button:disabled{ opacity:.4; cursor:not-allowed; transform:none; }
+  button.ghost{ background:#f5eddf; color:#2f2418; border:1px solid #e2d5c3; }
+  button.ghost:hover{ background:#eee3d2; }
+  #landscapeBtn{ display:none; }
+
+  @media (max-width:900px){
+    body{ padding:4px; } .container{ max-width:100%; }
+    h1{ font-size:14px; margin-bottom:2px; } .subtitle{ font-size:10px; margin-bottom:8px; line-height:1.4; }
+    .card{ padding:8px; border-radius:8px; margin-bottom:8px; }
+    .status-bar{ gap:6px; margin-bottom:6px; }
+    .day-counter{ padding:4px 8px; font-size:11px; min-width:52px; border-radius:5px; }
+    .stage-name{ font-size:11px; } .legend{ display:none; }
+    .description{ font-size:11px; padding:6px 8px; min-height:auto; margin-top:8px; line-height:1.5; border-left-width:3px; border-radius:4px; }
+    .controls{ gap:5px; margin-top:8px; } button{ padding:6px 10px; font-size:11px; border-radius:6px; }
+    #landscapeBtn{ display:inline-block; }
+  }
+
+  /* 横屏 */
+  body.landscape{ overflow:hidden; padding:0; background:#2f2418; }
+  body.landscape h1, body.landscape .subtitle, body.landscape .description{ display:none; }
+  body.landscape .container{ max-width:none; margin:0; padding:0; }
+  body.landscape .card{ padding:0; margin:0; border-radius:0; box-shadow:none; background:transparent; overflow:visible; }
+  body.landscape .stage-wrapper{ overflow:visible; height:0; }
+  body.landscape .stage{ position:fixed; top:0; left:0; transform-origin:top left; }
+  body.landscape .status-bar{ position:fixed; top:8px; left:50%; transform:translateX(-50%); z-index:1000;
+    background:rgba(255,255,255,.94); padding:6px 12px; border-radius:8px; box-shadow:0 2px 10px rgba(0,0,0,.15); margin:0; gap:10px; }
+  body.landscape .controls{ position:fixed; bottom:10px; left:50%; transform:translateX(-50%); z-index:1000;
+    background:rgba(255,255,255,.94); padding:8px 12px; border-radius:10px; box-shadow:0 4px 16px rgba(0,0,0,.2);
+    margin:0; gap:8px; display:flex; flex-wrap:nowrap; }
+  body.landscape .controls button{ padding:8px 14px; font-size:13px; white-space:nowrap; }
+
+  /* 深浅色 */
+  :root[data-theme="dark"],:root[data-theme="dark"] body{ background:linear-gradient(135deg,#1b1510,#251c13); color:#ece3d6; }
+  :root[data-theme="dark"] .subtitle{ color:#b3a291; }
+  :root[data-theme="dark"] .card{ background:#221a13; border:1px solid rgba(255,255,255,.07); box-shadow:0 4px 22px rgba(0,0,0,.5); }
+  :root[data-theme="dark"] .day-counter{ background:rgba(245,177,61,.16); color:#f5b13d; border:1px solid rgba(245,177,61,.32); }
+  :root[data-theme="dark"] .day-counter.flash{ animation:counter-flash-dark .6s ease; }
+  @keyframes counter-flash-dark{ 50%{ background:#f5b13d; color:#1b1510; } }
+  :root[data-theme="dark"] .machine{ background:#241c14; border-color:#4a3923; box-shadow:inset 0 0 0 6px #1d1610,0 6px 18px rgba(0,0,0,.5); }
+  :root[data-theme="dark"] .corridor{ background:repeating-linear-gradient(90deg,#2a2118,#2a2118 26px,#231b13 26px,#231b13 28px); border-color:#4a3923; color:#8a7761; }
+  :root[data-theme="dark"] .slot-bg{ background:#1d1610; border-color:#43331f; }
+  :root[data-theme="dark"] .slot-bg .slot-no{ color:#8a7761; }
+  :root[data-theme="dark"] .candle-station{ background:rgba(40,30,18,.5); border-color:#43331f; }
+  :root[data-theme="dark"] .candle-station.on{ background:rgba(90,66,18,.35); border-color:#f5b13d; }
+  :root[data-theme="dark"] .description{ background:#1d1610; color:#cbbdac; border-left-color:#f5b13d; }
+  :root[data-theme="dark"] button{ background:#3a2c1d; color:#ece3d6; }
+  :root[data-theme="dark"] button:hover{ background:#4d3a25; }
+  :root[data-theme="dark"] button.primary{ background:linear-gradient(135deg,#f5b13d,#c26613); color:#1b1510; }
+  :root[data-theme="dark"] button.primary:hover{ background:linear-gradient(135deg,#f7c26a,#d97706); }
+  :root[data-theme="dark"] button.ghost{ background:#2a2018; color:#ece3d6; border-color:#43331f; }
+  :root[data-theme="dark"] button.ghost:hover{ background:#352719; }
+  :root[data-theme="dark"] body.landscape{ background:#14100b; }
+  :root[data-theme="dark"] body.landscape .status-bar,:root[data-theme="dark"] body.landscape .controls{
+    background:rgba(32,23,16,.95); border:1px solid rgba(255,255,255,.08); box-shadow:0 4px 16px rgba(0,0,0,.55); }
+</style>
+</head>
+<body>
+<script>
+(function(){
+  var root=document.documentElement;
+  function apply(t){ if(t==='dark'||t==='light') root.setAttribute('data-theme',t); }
+  var pd=null; try{ if(window.parent&&window.parent!==window) pd=window.parent.document; }catch(e){ pd=null; }
+  if(pd&&pd.documentElement){ apply(pd.documentElement.getAttribute('data-theme'));
+    try{ new MutationObserver(function(){ apply(pd.documentElement.getAttribute('data-theme')); }).observe(pd.documentElement,{attributes:true,attributeFilter:['data-theme']}); }catch(e){}
+  } else {
+    var mqD=window.matchMedia('(prefers-color-scheme: dark)'), mqL=window.matchMedia('(prefers-color-scheme: light)');
+    var pick=function(){ return mqD.matches?'dark':(mqL.matches?'light':'dark'); };
+    apply(pick());
+    var on=function(){ apply(pick()); };
+    if(mqD.addEventListener){ mqD.addEventListener('change',on); mqL.addEventListener('change',on); }
+  }
+})();
+</script>
+
+<div class="container">
+  <h1>🥚 巷道机交叉上孵工艺可视化（鸭型 · 双排巷道）</h1>
+  <p class="subtitle">5 车位 × 上下 2 辆单车 = 10 辆 · 远端入口 → 控制柜侧出口 · 每 5 天上孵一批 · 第 11 天照蛋 · 第 24 天落盘</p>
+  <div class="card">
+    <div class="status-bar">
+      <div class="day-counter" id="dayCounter">第 0 天</div>
+      <div class="stage-name" id="stageName">初始上孵</div>
+      <div class="legend">
+        <span><i style="background:#e0a800"></i>批次配色＝胚龄</span>
+        <span><i style="background:#d32f2f"></i>控制柜 / 出口</span>
+        <span><i style="background:#4caf50"></i>远端入口</span>
+      </div>
+    </div>
+
+    <div class="stage-wrapper" id="stageWrapper">
+      <div class="stage" id="stage">
+        <div class="machine">
+          <div class="lane-cap top">左巷道（上排 5 辆）</div>
+          <div class="track top" id="trackTop">
+            <div class="slot-bg" data-slot="0"><span class="slot-no">第 1 车位</span></div>
+            <div class="slot-bg" data-slot="1"><span class="slot-no">第 2 车位</span></div>
+            <div class="slot-bg" data-slot="2"><span class="slot-no">第 3 车位</span></div>
+            <div class="slot-bg" data-slot="3"><span class="slot-no">第 4 车位</span></div>
+            <div class="slot-bg" data-slot="4"><span class="slot-no">第 5 车位</span></div>
+          </div>
+          <div class="corridor">中 央 走 廊</div>
+          <div class="lane-cap bottom">右巷道（下排 5 辆）</div>
+          <div class="track bottom" id="trackBottom">
+            <div class="slot-bg" data-slot="0"><span class="slot-no">第 1 车位</span></div>
+            <div class="slot-bg" data-slot="1"><span class="slot-no">第 2 车位</span></div>
+            <div class="slot-bg" data-slot="2"><span class="slot-no">第 3 车位</span></div>
+            <div class="slot-bg" data-slot="3"><span class="slot-no">第 4 车位</span></div>
+            <div class="slot-bg" data-slot="4"><span class="slot-no">第 5 车位</span></div>
+          </div>
+          <div class="cabinet"><span class="scr">📟</span><span class="cab-txt">控制柜 出口</span></div>
+        </div>
+
+        <div class="exit-tag">出口</div>
+
+        <div class="candle-station" id="candleStation">
+          <div class="st-title">照蛋</div>
+          <div class="beam up"></div>
+          <div class="beam down"></div>
+          <div class="bulb up">💡</div>
+          <div class="bulb down">💡</div>
+        </div>
+
+        <div id="cartLayer"></div>
+      </div>
+    </div>
+
+    <div class="description" id="description">第 1 批种蛋从远端入口推入第 1 车位（上下各 1 辆，共 2 辆），标记为 0 天。其余车位为空。</div>
+
+    <div class="controls">
+      <button class="primary" id="playBtn">▶ 播放</button>
+      <button id="prevBtn">← 上一步</button>
+      <button id="nextBtn">下一步 →</button>
+      <button id="resetBtn">重置</button>
+      <button class="ghost" id="landscapeBtn">↻ 切换横屏</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PALETTE=[
+  {bg:'linear-gradient(180deg,#fff3c4,#ffe38a)',border:'#e0a800',text:'#7a5a00'},
+  {bg:'linear-gradient(180deg,#d4f1d5,#a5dfa8)',border:'#4caf50',text:'#1b5e20'},
+  {bg:'linear-gradient(180deg,#c8e0ff,#9cc4ff)',border:'#2196f3',text:'#0d47a1'},
+  {bg:'linear-gradient(180deg,#ffe0c0,#ffc78a)',border:'#ff9800',text:'#b45309'},
+  {bg:'linear-gradient(180deg,#ffd1d1,#ffa8a8)',border:'#f44336',text:'#7f1d1d'},
+  {bg:'linear-gradient(180deg,#e0d4ff,#c4b0ff)',border:'#7e57c2',text:'#4527a0'},
+  {bg:'linear-gradient(180deg,#d4f5f0,#a5e8df)',border:'#26a69a',text:'#00695c'},
+  {bg:'linear-gradient(180deg,#ffd4ec,#ffa8d8)',border:'#ec407a',text:'#880e4f'}
+];
+const colorOf=b=>PALETTE[(b-1)%PALETTE.length];
+
+/* 工艺流程：cars 每项 = 一个车位上的一批（渲染时展开为上下 2 辆单车） */
+const steps=[
+  {day:0,stage:'初始上孵',desc:'第 1 批种蛋从远端入口推入第 1 车位，上下巷道各 1 辆（共 2 辆单车），标记为 0 天。其余车位空着。',cars:[{batch:1,age:0,slot:0}]},
+  {day:5,stage:'第 2 批上孵',desc:'第 1 批推进到第 2 车位（5 天）；第 2 批新蛋从入口推入第 1 车位（0 天）。每批同时占上下 2 辆车。',cars:[{batch:2,age:0,slot:0},{batch:1,age:5,slot:1}]},
+  {day:10,stage:'第 3 批上孵',desc:'第 1 批到第 3 车位（10 天），第 2 批到第 2 车位（5 天），第 3 批新蛋入第 1 车位。',cars:[{batch:3,age:0,slot:0},{batch:2,age:5,slot:1},{batch:1,age:10,slot:2}]},
+  {day:11,stage:'照蛋（第 3 车位 11 天）',desc:'第 3 车位那批胚龄达 11 天。这 2 辆蛋车（上下各一）被拉到出口侧照蛋台，用灯泡透光检查受精与胚胎发育。看清后点“下一步”，它们会绕机器上方飞回入口，整列蛋车一起前进一格。',cars:[{batch:3,age:1,slot:0},{batch:2,age:6,slot:1},{batch:1,age:11,slot:2}],action:'checking',target:1},
+  {day:11,stage:'照蛋完成，整列推进一格',desc:'照蛋的 2 辆车绕孵化机上方飞回入口，随后与其它所有蛋车以相同速度、相同距离整体向前推进一格。',cars:[{batch:1,age:11,slot:0},{batch:3,age:1,slot:1},{batch:2,age:6,slot:2}],action:'returning',target:1},
+  {day:15,stage:'第 4 批上孵',desc:'过了 4 天，第 4 批新蛋入第 1 车位，其余蛋车向前顶一格。',cars:[{batch:4,age:0,slot:0},{batch:1,age:15,slot:1},{batch:3,age:5,slot:2},{batch:2,age:10,slot:3}]},
+  {day:16,stage:'照蛋（第 4 车位 11 天）',desc:'第 4 车位那批胚龄 11 天，2 辆车拉到照蛋台灯光检查。',cars:[{batch:4,age:1,slot:0},{batch:1,age:16,slot:1},{batch:3,age:6,slot:2},{batch:2,age:11,slot:3}],action:'checking',target:2},
+  {day:16,stage:'照蛋完成，整列推进一格',desc:'照蛋车绕上方从入口推回第 1 车位，其它车同时整体推进一格。',cars:[{batch:2,age:11,slot:0},{batch:4,age:1,slot:1},{batch:1,age:16,slot:2},{batch:3,age:6,slot:3}],action:'returning',target:2},
+  {day:20,stage:'第 5 批上孵（满孵）',desc:'过了 4 天，第 5 批新蛋入第 1 车位，5 个车位全部上满，进入满孵状态（共 10 辆单车）。',cars:[{batch:5,age:0,slot:0},{batch:2,age:15,slot:1},{batch:4,age:5,slot:2},{batch:1,age:20,slot:3},{batch:3,age:10,slot:4}]},
+  {day:21,stage:'照蛋（第 5 车位 11 天）',desc:'第 5 车位那批胚龄 11 天，2 辆车拉到照蛋台灯光检查。',cars:[{batch:5,age:1,slot:0},{batch:2,age:16,slot:1},{batch:4,age:6,slot:2},{batch:1,age:21,slot:3},{batch:3,age:11,slot:4}],action:'checking',target:3},
+  {day:21,stage:'照蛋完成，整列推进一格',desc:'照蛋车绕上方从入口推回，其它车同时整体推进一格。',cars:[{batch:3,age:11,slot:0},{batch:5,age:1,slot:1},{batch:2,age:16,slot:2},{batch:4,age:6,slot:3},{batch:1,age:21,slot:4}],action:'returning',target:3},
+  {day:24,stage:'落盘（第 5 车位 24 天）',desc:'第 5 车位那批胚龄达 24 天，执行落盘——2 辆车从出口缓慢滑出，转往出雏机，渐渐消失在屏外。第 5 车位从此空着。',cars:[{batch:3,age:14,slot:0},{batch:5,age:4,slot:1},{batch:2,age:19,slot:2},{batch:4,age:9,slot:3},{batch:1,age:24,slot:4}],action:'leaving',target:1},
+  {day:25,stage:'空窗期',desc:'落盘后第 5 车位空着，休息一天。机内只有 4 个车位有蛋，等待下一批入场。',cars:[{batch:3,age:15,slot:0},{batch:5,age:5,slot:1},{batch:2,age:20,slot:2},{batch:4,age:10,slot:3}]},
+  {day:26,stage:'上第 6 批蛋',desc:'第 6 批新蛋从入口推入第 1 车位，其余 4 批依次向前顶一格，再次满孵。',cars:[{batch:6,age:0,slot:0},{batch:3,age:16,slot:1},{batch:5,age:6,slot:2},{batch:2,age:21,slot:3},{batch:4,age:11,slot:4}]},
+  {day:26,stage:'照蛋（第 5 车位 11 天）',desc:'第 5 车位那批（第 4 批）胚龄 11 天，2 辆车拉到照蛋台灯光检查。',cars:[{batch:6,age:0,slot:0},{batch:3,age:16,slot:1},{batch:5,age:6,slot:2},{batch:2,age:21,slot:3},{batch:4,age:11,slot:4}],action:'checking',target:4},
+  {day:26,stage:'照蛋完成，进入下一轮循环',desc:'照蛋车绕上方从入口推回，其它车整体推进一格。此刻车位排列与第 21 天照蛋后一致，进入下一轮循环。',cars:[{batch:4,age:11,slot:0},{batch:6,age:0,slot:1},{batch:3,age:16,slot:2},{batch:5,age:6,slot:3},{batch:2,age:21,slot:4}],action:'returning',target:4}
+];
+
+const STAGE_W=1320, STAGE_H=640;
+const BASE_X=95, STEP=163, CART_W=153, CART_H=140;
+const LANE_Y=[30,228];            /* 相对 machine 内的 top；cart 用绝对舞台坐标另算 */
+const LANE_ABS=[150,348];         /* 车上排/下排在舞台中的 top */
+const CANDLE_X=1027, ENTRY_X=95-STEP, LOOP_TOP=-190, LEAVE_X=1400;
+
+const cartLayer=document.getElementById('cartLayer');
+const stage=document.getElementById('stage'), stageWrapper=document.getElementById('stageWrapper');
+const dayCounter=document.getElementById('dayCounter'), stageName=document.getElementById('stageName');
+const description=document.getElementById('description'), candle=document.getElementById('candleStation');
+const playBtn=document.getElementById('playBtn'), prevBtn=document.getElementById('prevBtn');
+const nextBtn=document.getElementById('nextBtn'), resetBtn=document.getElementById('resetBtn');
+const landscapeBtn=document.getElementById('landscapeBtn');
+
+const cartsEl=new Map();
+let currentStep=-1, playing=false, playTimer=null, busy=false;
+const slotLeft=i=>BASE_X+i*STEP;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const key=(b,l)=>b+'-'+l;
+
+function label(car){ if(car.leaving) return '落盘'; if(car.age>=24) return '待落盘'; return '孵化中'; }
+function eggRows(){ let h='<div class="egg-rows">'; for(let r=0;r<2;r++){ h+='<div class="r">'; for(let c=0;c<8;c++) h+='<span class="e"></span>'; h+='</div>'; } return h+'</div>'; }
+function createCart(car,lane){
+  const color=colorOf(car.batch), el=document.createElement('div');
+  el.className='cart'; el.dataset.key=key(car.batch,lane); el.dataset.batch=car.batch; el.dataset.lane=lane; el.dataset.slot=car.slot;
+  el.style.background=color.bg; el.style.borderColor=color.border; el.style.color=color.text;
+  el.style.width=CART_W+'px'; el.style.height=CART_H+'px';
+  el.innerHTML=eggRows()+`<div class="day">${car.age}<small>天</small></div><div class="batch">第 ${car.batch} 批</div><div class="label">${label(car)}</div>`;
+  return el;
+}
+function updateCart(el,car){
+  el.querySelector('.day').innerHTML=`${car.age}<small>天</small>`;
+  el.querySelector('.label').textContent=label(car);
+  el.dataset.slot=car.slot;
+}
+function batchEls(b){ return [cartsEl.get(key(b,0)),cartsEl.get(key(b,1))].filter(Boolean); }
+function showCandle(on){ candle.classList.toggle('on',on); }
+
+/* 缩放 */
+function updateScale(){
+  if(document.body.classList.contains('landscape')){
+    const W=window.innerWidth,H=window.innerHeight;
+    const S=Math.min(H/STAGE_W,W/STAGE_H);
+    const X=(W+STAGE_H*S)/2, Y=(H-STAGE_W*S)/2;
+    stage.style.transformOrigin='top left';
+    stage.style.transform=`translate(${X}px,${Y}px) rotate(90deg) scale(${S})`;
+    return;
+  }
+  const avail=stageWrapper.clientWidth; if(!avail||avail<=0) return;
+  const s=Math.min(avail/STAGE_W,1);
+  stage.style.transformOrigin='top left';
+  stage.style.transform=`scale(${s})`;
+  stageWrapper.style.height=(STAGE_H*s)+'px';
+}
+if(typeof ResizeObserver!=='undefined') new ResizeObserver(()=>{ if(!document.body.classList.contains('landscape')) updateScale(); }).observe(stageWrapper);
+window.addEventListener('resize',updateScale);
+window.addEventListener('orientationchange',()=>setTimeout(updateScale,150));
+
+/* 照蛋：目标 2 车拉到照蛋台 */
+async function toCandle(els){
+  els.forEach(el=>{ el.classList.add('checking'); el.style.transition='left .9s ease-in-out'; el.style.left=CANDLE_X+'px'; });
+  showCandle(true);
+  await sleep(1000);
+}
+/* 照蛋完成：向上进入机器上方可见通道 → 沿通道慢慢走回入口 → 落下补位
+   要点：照蛋后直接向上（不退回第5车位）；全程在机器外、画面边框内可见；不超出边框。 */
+const RETURN_TOP=16, RETURN_SCALE=.45;   /* 上方回流通道：机器顶(120)之上、舞台顶(0)之下 */
+async function loopBackAndPush(els,others){
+  showCandle(false);
+  els.forEach(el=>{ el.classList.remove('checking'); el.style.zIndex='10'; });
+  // 1) 照蛋后直接向上抬到机器上方通道（原地向上，不退回第5车位），缩小表示进入远端回流道
+  els.forEach(el=>{
+    el.style.transition='top .6s ease-in-out, transform .6s ease-in-out';
+    el.style.top=RETURN_TOP+'px'; el.style.transform=`scale(${RETURN_SCALE})`;
+  });
+  await sleep(650);
+  // 2) 沿上方通道向左慢慢走回入口上方；两车错开 x，避免重叠，全程不超出画面
+  els.forEach((el,i)=>{
+    el.style.transition='left 1.8s linear';
+    el.style.left=(slotLeft(0)+i*82)+'px';
+  });
+  await sleep(1850);
+  // 3) 落下放大补位，与整列推进同时发生（避免与原地车重合）
+  const D=850,ez='cubic-bezier(.4,0,.6,1)';
+  els.forEach(el=>{ const l=+el.dataset.lane;
+    el.style.transition=`top .6s ease-in-out, transform .6s ease-in-out, left ${D}ms ${ez}`;
+    el.style.top=LANE_ABS[l]+'px'; el.style.transform='scale(1)'; el.style.left=slotLeft(0)+'px';
+  });
+  others.forEach(o=>{ o.el.style.transition=`left ${D}ms ${ez}`; o.el.style.left=slotLeft(o.toSlot)+'px'; });
+  await sleep(D+120);
+  els.forEach(el=>el.style.zIndex='3');
+}
+
+async function renderStep(index){
+  if(busy) return; busy=true;
+  const step=steps[index], prev=index>0?steps[index-1]:null;
+  const prevMap=prev?new Map(prev.cars.map(c=>[c.batch,c])):new Map();
+
+  dayCounter.textContent=`第 ${step.day} 天`;
+  dayCounter.classList.remove('flash'); void dayCounter.offsetWidth; dayCounter.classList.add('flash');
+  stageName.textContent=step.stage; description.textContent=step.desc;
+
+  step.cars.forEach(c=>{ [0,1].forEach(l=>{ const el=cartsEl.get(key(c.batch,l)); if(el) updateCart(el,c); }); });
+
+  /* 新批次：2 辆车从入口滑入 */
+  for(const c of step.cars){
+    for(const l of [0,1]){
+      const k=key(c.batch,l);
+      if(!cartsEl.has(k)){
+        const el=createCart(c,l);
+        el.style.left=(ENTRY_X-40)+'px'; el.style.top=LANE_ABS[l]+'px'; el.style.opacity='0';
+        cartLayer.appendChild(el); cartsEl.set(k,el); void el.offsetWidth;
+        el.style.transition='left .8s cubic-bezier(.34,1.1,.64,1),opacity .4s ease';
+        el.style.left=slotLeft(c.slot)+'px'; el.style.opacity='1';
+      }
+    }
+  }
+  await sleep(300);
+
+  if(step.action==='checking'){
+    await toCandle(batchEls(step.target));
+    busy=false; updateButtons(); return;
+  }
+
+  if(step.action==='leaving'){
+    const els=batchEls(step.target);
+    els.forEach(el=>{ el.classList.add('leaving'); el.style.left=LEAVE_X+'px'; });
+    await sleep(2400);
+    els.forEach(el=>{ if(el.parentNode) el.parentNode.removeChild(el); cartsEl.delete(el.dataset.key); });
+  }
+
+  if(step.action==='returning'){
+    const others=[];
+    for(const c of step.cars){
+      if(c.batch===step.target) continue;
+      const p=prevMap.get(c.batch);
+      [0,1].forEach(l=>{
+        const el=cartsEl.get(key(c.batch,l)), pc=p;
+        if(el&&pc&&pc.slot!==c.slot) others.push({el,toSlot:c.slot});
+      });
+    }
+    await loopBackAndPush(batchEls(step.target),others);
+  } else if(step.action!=='leaving'){
+    for(const c of step.cars){
+      const p=prevMap.get(c.batch); if(!p||p.slot===c.slot) continue;
+      [0,1].forEach(l=>{
+        const el=cartsEl.get(key(c.batch,l));
+        if(el&&!el.classList.contains('leaving')){
+          el.style.transition='left .7s cubic-bezier(.34,1.1,.64,1)';
+          el.style.left=slotLeft(c.slot)+'px';
+        }
+      });
+    }
+    await sleep(750);
+  }
+
+  /* 清理本步已不存在的批次 */
+  cartsEl.forEach((el,k)=>{
+    const b=+el.dataset.batch;
+    if(!step.cars.find(c=>c.batch===b)&&!el.classList.contains('leaving')){
+      el.style.transition='opacity .4s ease'; el.style.opacity='0';
+      setTimeout(()=>{ if(el.parentNode) el.parentNode.removeChild(el); cartsEl.delete(el.dataset.key); },450);
+    }
+  });
+  await sleep(400);
+  busy=false; updateButtons();
+}
+function updateButtons(){
+  prevBtn.disabled=currentStep===0;
+  nextBtn.disabled=currentStep===steps.length-1;
+}
+
+async function goTo(i){ if(busy||i<0||i>=steps.length) return; currentStep=i; await renderStep(i); }
+function clearCarts(){ cartsEl.forEach(el=>{ if(el.parentNode) el.parentNode.removeChild(el); }); cartsEl.clear(); showCandle(false); }
+function reset(){ pause(); clearCarts(); currentStep=-1; busy=false; goTo(0); }
+function play(){
+  if(playing) return; playing=true;
+  playBtn.textContent='⏸ 暂停'; playBtn.classList.remove('primary');
+  const tick=async()=>{
+    if(!playing) return;
+    if(currentStep>=steps.length-1){
+      await sleep(2000); if(!playing) return;
+      clearCarts(); currentStep=-1; await sleep(200); await goTo(0);
+    } else await goTo(currentStep+1);
+    if(playing) playTimer=setTimeout(tick,steps[currentStep]&&steps[currentStep].action==='checking'?2800:700);
+  };
+  tick();
+}
+function pause(){ playing=false; playBtn.textContent='▶ 播放'; playBtn.classList.add('primary'); if(playTimer){clearTimeout(playTimer);playTimer=null;} }
+
+playBtn.addEventListener('click',()=>{ playing?pause():play(); });
+nextBtn.addEventListener('click',async()=>{
+  if(busy) return; pause();
+  if(currentStep<steps.length-1) await goTo(currentStep+1);
+  else { await sleep(1000); clearCarts(); currentStep=-1; busy=false; await goTo(0); play(); }
+});
+prevBtn.addEventListener('click',async()=>{ if(busy) return; pause(); if(currentStep>0) await goTo(currentStep-1); });
+resetBtn.addEventListener('click',reset);
+landscapeBtn.addEventListener('click',()=>{
+  const now=!document.body.classList.contains('landscape');
+  document.body.classList.toggle('landscape');
+  landscapeBtn.textContent=now?'↻ 切换竖屏':'↻ 切换横屏';
+  updateScale(); setTimeout(updateScale,30); setTimeout(updateScale,120); setTimeout(updateScale,350);
+});
+window.addEventListener('load',()=>{ updateScale(); requestAnimationFrame(updateScale); setTimeout(updateScale,100); setTimeout(updateScale,400); });
+updateScale(); goTo(0);
+</script>
+</body>
+</html>
