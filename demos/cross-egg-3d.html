@@ -1218,11 +1218,56 @@ box(50,.25,BODY_W-2,M.pos,-17,1.4,0,bodyGrp);
 LANE_Z.forEach(z=>SLOT_X.forEach(x=>{ box(15,.5,.6,M.rail,x,.9,z-5.5,bodyGrp);box(15,.5,.6,M.rail,x,.9,z+5.5,bodyGrp); }));
 // 风扇：走廊顶部一列
 for(let j=0;j<4;j++) cyl(1.4,2.4,M.fan,0,BODY_H-5,-2.4+j*1.6,bodyGrp,[Math.PI/2,0,0]);
-// 控制柜：出口端(右)红色立柱 + 屏
-box(2.4,20,6.5,M.cab,BODY_L/2-1.6,BODY_H/2,0,scene);
-box(.3,5,4.4,M.screen,BODY_L/2-3.0,BODY_H/2+3,0,scene);
-// 入口绿标
-box(1.6,16,5,new THREE.MeshStandardMaterial({color:0x2e7d32,roughness:.6}),-BODY_L/2+1,BODY_H/2,0,scene);
+/* ===== 出口端(右)真实外观：依爱King-7 官方图 2026-12-17
+   白色双开大门 + 圆形不锈钢门把手 + 中央红色控制柱(顶部三色报警灯/中部触摸屏)，入口端无显示屏 ===== */
+const EX=BODY_L/2;
+const MAT={
+  door:new THREE.MeshStandardMaterial({color:0xf3f1ec,roughness:.62,metalness:.12}),
+  edge:new THREE.MeshStandardMaterial({color:0xbcc3c6,roughness:.35,metalness:.7}),
+  handle:new THREE.MeshStandardMaterial({color:0xaeb5ba,roughness:.28,metalness:.9}),
+  red:new THREE.MeshStandardMaterial({color:0xc62828,roughness:.42,metalness:.25}),
+  bezel:new THREE.MeshStandardMaterial({color:0x24282d,roughness:.5}),
+  aR:new THREE.MeshStandardMaterial({color:0xe53935,emissive:0x4a0000,emissiveIntensity:.6}),
+  aY:new THREE.MeshStandardMaterial({color:0xffca28}),
+  aG:new THREE.MeshStandardMaterial({color:0x43a047})
+};
+function screenTex(){
+  const c=document.createElement('canvas');c.width=256;c.height=192;const g=c.getContext('2d');
+  g.fillStyle='#0c2740';g.fillRect(0,0,256,192);
+  g.strokeStyle='#2a6a8f';g.lineWidth=3;g.strokeRect(3,3,250,186);
+  g.fillStyle='#8ed6ff';g.font='bold 19px sans-serif';g.fillText('KING-7',12,28);
+  g.font='bold 36px sans-serif';g.fillStyle='#ffd45a';g.fillText('37.8 C',14,86);
+  g.fillStyle='#86e0a3';g.fillText('62 %RH',14,138);
+  g.font='15px sans-serif';g.fillStyle='#a8c9de';g.fillText('FAN ON  TURN ON  OK',12,172);
+  return new THREE.CanvasTexture(c);
+}
+function makeDoor(side){
+  const hinge=new THREE.Group();hinge.position.set(EX+.2,0,side*(BODY_W/2-.3));scene.add(hinge);
+  const w=14,h=22;
+  const leaf=new THREE.Group();leaf.position.set(0,0,-side*w/2);hinge.add(leaf);
+  box(.6,h,w,MAT.door,0,h/2,0,leaf);                       // 白色门板
+  box(.75,.45,w,MAT.edge,0,h-.3,0,leaf);                   // 上门框
+  box(.75,.45,w,MAT.edge,0,.3,0,leaf);                     // 下门框
+  box(.75,h,.35,MAT.edge,0,h/2,-side*(w/2-.2),leaf);       // 中缝门框
+  const hz=-side*2.6;
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.55,.3,10,24),MAT.handle);
+  ring.position.set(.5,h/2,hz);ring.rotation.y=Math.PI/2;leaf.add(ring);
+  cyl(.3,2.6,MAT.handle,.72,h/2,hz,leaf,[0,0,Math.PI/2]);  // 把手横杆
+  cyl(.85,.35,MAT.handle,.6,h/2,hz,leaf,[0,0,Math.PI/2]);   // 把手底座
+  cyl(.5,2,MAT.edge,0,h*.28,0,leaf);cyl(.5,2,MAT.edge,0,h*.72,0,leaf); // 铰链
+  hinge.rotation.y=-side*1.18;                              // 门向外大角度打开，露出车道与控制柱触摸屏
+}
+makeDoor(-1);makeDoor(1);
+// 中央红色控制柱
+box(1.5,22,4.4,MAT.red,EX+1.6,11,0,scene);
+cyl(.95,1.4,MAT.aR,EX+1.6,23.2,0,scene);   // 报警灯 红
+cyl(.95,1.2,MAT.aY,EX+1.6,24.5,0,scene);   // 报警灯 黄
+cyl(.95,1.1,MAT.aG,EX+1.6,25.65,0,scene);  // 报警灯 绿
+// 嵌入式触摸屏：黑边框 + 温湿度显示
+box(.55,7.6,5.4,MAT.bezel,EX+2.45,15.6,0,scene);
+const scr=new THREE.Mesh(new THREE.PlaneGeometry(4.9,6.9),new THREE.MeshBasicMaterial({map:screenTex()}));
+scr.position.set(EX+2.75,15.6,0);scr.rotation.y=Math.PI/2;scene.add(scr);
+// 入口端(左)：不放显示屏，门洞保留供蛋车进出
 
 /* 照蛋台：出口外侧。平时只留低矮底座；照蛋时才升起双灯架 + 双灯泡 + 光锥 */
 const candleGrp=new THREE.Group(); scene.add(candleGrp);

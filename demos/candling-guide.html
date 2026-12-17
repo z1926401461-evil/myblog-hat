@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>照蛋图谱 · 胚胎发育透光对照</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f5f1e9;color:#2f2418;line-height:1.6;padding:20px;max-width:1080px;margin:0 auto;}
+  h1{font-size:22px;color:#3a2c1d;margin-bottom:6px;}
+  .sub{font-size:13px;color:#7a6a56;margin-bottom:18px;}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;}
+  .tab{padding:8px 16px;border:1px solid #d9c9b2;background:#fffdfa;border-radius:8px;cursor:pointer;font-size:13px;color:#5b4d3d;transition:.15s;}
+  .tab.on{background:linear-gradient(135deg,#f5b13d,#c26613);color:#2f2418;border-color:transparent;font-weight:700;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;}
+  .card{background:#fffdfa;border:1px solid #e2d5c3;border-radius:12px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.05);}
+  .card h3{font-size:15px;margin-bottom:2px;color:#3a2c1d;}
+  .card .stage{font-size:11px;color:#a08456;margin-bottom:10px;font-weight:600;letter-spacing:.5px;}
+  .egg{width:100%;height:150px;display:block;margin-bottom:10px;}
+  .desc{font-size:12.5px;color:#5b4d3d;}
+  .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:5px;margin-top:8px;font-weight:700;}
+  .ok{background:#e6f4ea;color:#2e7d32;}
+  .bad{background:#fdecea;color:#c62828;}
+  .warn{background:#fff4e0;color:#b26a00;}
+  .note{margin-top:20px;font-size:12px;color:#8a7a64;border-top:1px solid #e2d5c3;padding-top:12px;}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:#6b5d4d;margin-bottom:16px;}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px;}
+</style>
+</head>
+<body>
+<h1>照蛋图谱 · 胚胎发育透光对照</h1>
+<div class="sub">照蛋（验蛋）时透过光线观察蛋内变化，判断胚胎是否正常发育。点击阶段切换。</div>
+
+<div class="legend">
+  <span><i style="background:#d32f2f"></i>血管/血环</span>
+  <span><i style="background:#3a2c1d"></i>胚胎阴影</span>
+  <span><i style="background:#e8d9b8"></i>气室</span>
+  <span><i style="background:#e0a800"></i>卵黄</span>
+</div>
+
+<div class="tabs" id="tabs"></div>
+<div class="grid" id="grid"></div>
+
+<div class="note">
+  说明：本图谱为示意，用于快速对照照蛋典型影像；真实表现随品种、孵化温湿度、照蛋灯亮度略有差异。
+  判断有疑问时，以开口检查与专业经验为准。配合本站「鸡胚胎发育过程」视频一起看效果更好。
+</div>
+
+<script>
+// 每个阶段：正常 / 异常 两枚蛋的透光示意（SVG 程序化绘制）
+const DATA={
+  '头照（5–7天）':[
+    {t:'正常发育蛋',stage:'血环期',ok:true,desc:'可见清晰的血环或蜘蛛状血丝，中心有深色胚胎“眼点”，血管向四周放射。',draw:'ring'},
+    {t:'无精蛋',stage:'应剔除',ok:false,desc:'蛋内均匀透亮，仅见卵黄阴影，无血丝、无血环，晃动时卵黄移动明显。',draw:'clear'},
+    {t:'死胚蛋',stage:'应剔除',ok:false,desc:'血丝零散断裂、颜色暗淡发褐，中心无眼点，可见不规则暗块或“血斑”。',draw:'dead'}
+  ],
+  '二照（11–13天）':[
+    {t:'正常发育蛋',stage:'尿囊合拢期',ok:true,desc:'血丝基本消退，尿囊在蛋的尖端“合拢”，中部胚胎阴影明显增大，蛋体大部发黑。',draw:'dark'},
+    {t:'死胚蛋',stage:'应剔除',ok:false,desc:'血管回缩、可见明显黑色死胎块，气室边界发灰发暗，蛋内透光度不均。',draw:'dead'},
+    {t:'弱胚蛋',stage:'重点关注',warn:true,desc:'血管仍清晰、尿囊未合拢，胚胎偏小、发育明显落后于同批，需隔离观察。',draw:'weak'}
+  ],
+  '三照/落盘（18–19天）':[
+    {t:'正常发育蛋',stage:'移盘前',ok:true,desc:'蛋体几乎全黑，只见气室；气室边缘呈锯齿状且明显扩大，可见胚胎活动阴影。',draw:'black'},
+    {t:'死胚蛋',stage:'应剔除',ok:false,desc:'气室边界模糊、发暗发红，蛋内无活动，透光呈“死黑”一片无层次。',draw:'dead'},
+    {t:'气室异常',stage:'重点关注',warn:true,desc:'气室过小、位置偏斜或下缘发红，多与温湿度或翻蛋异常有关，需查设备参数。',draw:'airbad'}
+  ]
+};
+
+function eggSVG(kind){
+  const defs=`<defs><radialGradient id="g" cx="50%" cy="45%" r="60%">
+    <stop offset="0" stop-color="#fff6d8"/><stop offset="1" stop-color="#e9d8ad"/></radialGradient></defs>`;
+  let inn='';
+  const vessel=(color)=>`<g stroke="${color}" fill="none" stroke-width="1.4" opacity=".85">
+    <path d="M78 58 L40 40 M78 58 L36 66 M78 58 L48 92 M78 58 L70 104 M78 58 L96 96 M78 58 L110 70 M78 58 L112 46 M78 58 L92 30"/>
+    <circle cx="78" cy="58" r="4" fill="${color}" stroke="none"/></g>`;
+  switch(kind){
+    case 'ring': inn=`<ellipse cx="78" cy="58" rx="17" ry="12" fill="none" stroke="#d32f2f" stroke-width="2.5" opacity=".9"/>${vessel('#d32f2f')}<circle cx="78" cy="58" r="6" fill="#3a2c1d"/>`; break;
+    case 'clear': inn=`<ellipse cx="80" cy="62" rx="26" ry="20" fill="#e0a800" opacity=".45"/>`; break;
+    case 'dead': inn=`<g opacity=".75">${vessel('#8a3b2e')}</g><path d="M60 50 q18 -10 34 6 q-6 20 -28 16 z" fill="#3a2c1d" opacity=".8"/><circle cx="66" cy="46" r="4" fill="#8a3b2e"/>`; break;
+    case 'dark': inn=`<ellipse cx="78" cy="66" rx="34" ry="40" fill="#3a2c1d" opacity=".78"/><path d="M40 40 q-10 20 0 52" stroke="#d32f2f" stroke-width="2" fill="none" opacity=".5"/><ellipse cx="118" cy="42" rx="10" ry="16" fill="#e8d9b8"/>`; break;
+    case 'weak': inn=`<ellipse cx="78" cy="66" rx="22" ry="28" fill="#3a2c1d" opacity=".55"/>${vessel('#d32f2f')}<ellipse cx="118" cy="42" rx="9" ry="14" fill="#e8d9b8"/>`; break;
+    case 'black': inn=`<ellipse cx="72" cy="66" rx="44" ry="46" fill="#2a2118" opacity=".92"/><ellipse cx="116" cy="44" rx="13" ry="22" fill="#e8d9b8" stroke="#b8a77e" stroke-width="1.5" stroke-dasharray="3 2"/>`; break;
+    case 'airbad': inn=`<ellipse cx="72" cy="66" rx="40" ry="44" fill="#2a2118" opacity=".9"/><ellipse cx="112" cy="52" rx="8" ry="12" fill="#d9a07a"/>`; break;
+  }
+  return `<svg viewBox="0 0 160 130" class="egg">${defs}
+    <ellipse cx="78" cy="64" rx="52" ry="58" fill="url(#g)" stroke="#c9b78c" stroke-width="2"/>
+    ${inn}
+    <ellipse cx="78" cy="64" rx="52" ry="58" fill="none" stroke="#b8a77e" stroke-width="1.5"/>
+  </svg>`;
+}
+
+let cur=Object.keys(DATA)[0];
+function render(){
+  document.getElementById('tabs').innerHTML=Object.keys(DATA).map(k=>`<div class="tab ${k===cur?'on':''}" data-k="${k}">${k}</div>`).join('');
+  document.querySelectorAll('.tab').forEach(el=>el.onclick=()=>{cur=el.dataset.k;render();});
+  document.getElementById('grid').innerHTML=DATA[cur].map(o=>{
+    const cls=o.ok?'ok':o.warn?'warn':'bad';
+    const label=o.ok?'正常':o.warn?'留意':'剔除';
+    return `<div class="card"><h3>${o.t}</h3><div class="stage">${o.stage}</div>${eggSVG(o.draw)}
+      <div class="desc">${o.desc}</div><span class="tag ${cls}">${label}</span></div>`;
+  }).join('');
+}
+render();
+</script>
+</body>
+</html>
