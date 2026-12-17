@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDF 在线阅读</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#e9e4db;color:#2f2418;height:100%;}
+  #bar{position:sticky;top:0;z-index:10;background:#fffdfa;border-bottom:1px solid #e2d8c6;box-shadow:0 2px 10px rgba(0,0,0,.06);
+    display:flex;align-items:center;gap:8px;padding:8px 12px;flex-wrap:wrap;}
+  #bar .title{font-size:13px;font-weight:700;color:#3a2c1d;flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  #bar button,#bar a.btn{border:1px solid #d9c9ac;background:#faf5ec;color:#5b4d3d;border-radius:8px;padding:7px 11px;
+    font-size:13px;cursor:pointer;text-decoration:none;line-height:1;touch-action:manipulation;min-height:36px;}
+  #bar button:hover,#bar a.btn:hover{background:#f0e6d4;}
+  #bar button:disabled{opacity:.45;cursor:default;}
+  #bar .page{font-size:13px;color:#6b5a45;min-width:78px;text-align:center;}
+  #bar input[type=number]{width:58px;border:1px solid #d9c9ac;border-radius:8px;padding:6px;font-size:13px;background:#fff;color:#3a2c1d;}
+  #stage{padding:16px 12px 60px;display:flex;flex-direction:column;align-items:center;gap:14px;}
+  .pg{position:relative;background:#fff;box-shadow:0 3px 16px rgba(0,0,0,.16);border-radius:4px;overflow:hidden;}
+  .pg canvas{display:block;width:100%;height:auto;}
+  .pg .lbl{position:absolute;top:6px;right:8px;background:rgba(47,36,24,.62);color:#fff;font-size:11px;padding:2px 7px;border-radius:6px;}
+  .pg.ph{background:#f3ede2;display:flex;align-items:center;justify-content:center;color:#a08e74;font-size:12px;}
+  #msg{max-width:640px;margin:40px auto;padding:20px;background:#fffdfa;border-radius:12px;line-height:1.8;font-size:14px;}
+  #prog{position:fixed;left:0;top:0;height:3px;background:#c26613;width:0;z-index:20;transition:width .2s;}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid #d9c9ac;border-top-color:#c26613;border-radius:50%;animation:r .8s linear infinite;vertical-align:-2px;}
+  @keyframes r{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="prog"></div>
+<div id="bar">
+  <span class="title" id="ttl">PDF 阅读器</span>
+  <button id="prev" title="上一页">◀</button>
+  <span class="page"><span id="cur">1</span> / <span id="total">—</span></span>
+  <button id="next" title="下一页">▶</button>
+  <input type="number" id="jump" min="1" value="1" title="跳转页码">
+  <button id="fit" title="适应宽度">宽度</button>
+  <button id="zin" title="放大">＋</button>
+  <button id="zout" title="缩小">－</button>
+  <a class="btn" id="dl" href="#" download>下载</a>
+</div>
+<div id="stage"></div>
+<div id="msg" style="display:none"></div>
+
+<script type="module">
+import * as pdfjsLib from './pdfjs/build/pdf.min.mjs';
+pdfjsLib.GlobalWorkerOptions.workerSrc='./pdfjs/build/pdf.worker.min.mjs';
+
+const q=new URLSearchParams(location.search);
+const url=q.get('file'), title=q.get('title')||'PDF 文档';
+const stage=document.getElementById('stage'), msg=document.getElementById('msg');
+document.getElementById('ttl').textContent=title;
+document.title=title+' · 在线阅读';
+const dl=document.getElementById('dl');
+if(url){ dl.href=url; dl.setAttribute('download',title+'.pdf'); }
+
+if(!url){
+  msg.style.display='block';
+  msg.innerHTML='<b>缺少文件参数。</b>请从资料页的「在线阅读」按钮进入。';
+  throw new Error('no file');
+}
+
+let pdf=null, scale=1, fitMode=true, rendered=new Map(), total=0;
+let ticking=false;
+const curEl=document.getElementById('cur'), totalEl=document.getElementById('total');
+const jump=document.getElementById('jump'), prog=document.getElementById('prog');
+const prev=document.getElementById('prev'), next=document.getElementById('next');
+
+function showMsg(html){ msg.style.display='block'; msg.innerHTML=html; }
+
+try{
+  // Fetch the whole PDF as a single request, then hand the bytes to PDF.js.
+  // This avoids many parallel Range requests through the B2 proxy, which can
+  // stall on some networks. The response is cached by the browser afterwards.
+  let loadingTask;
+  try{
+    const resp=await fetch(url, {cache:'force-cache'});
+    if(!resp.ok) throw new Error('HTTP '+resp.status);
+    const buf=await resp.arrayBuffer();
+    loadingTask=pdfjsLib.getDocument({data:new Uint8Array(buf)});
+  }catch(fetchErr){
+    // Fallback: let PDF.js fetch with Range itself (works on some hosts).
+    console.warn('full fetch failed, falling back to range mode',fetchErr);
+    loadingTask=pdfjsLib.getDocument({url, rangeChunkSize:4*1024*1024});
+  }
+  pdf=await loadingTask.promise;
+  total=pdf.numPages;
+  totalEl.textContent=total;
+  jump.max=total;
+  // 预建占位（懒渲染）
+  for(let i=1;i<=total;i++){
+    const ph=document.createElement('div');
+    ph.className='pg ph'; ph.dataset.p=i;
+    ph.style.width='min(760px, 94vw)';
+    ph.style.height='min(1075px, 133vw)';
+    ph.textContent='第 '+i+' 页 · 加载中 <span class="spin"></span>';
+    stage.appendChild(ph);
+  }
+  renderVisible();
+}catch(e){
+  showMsg('<b>PDF 加载失败。</b><br>'+e.message+
+    '<br><br>可尝试：<br>1）刷新页面；<br>2）改用下方「下载」按钮离线查看。<br><br>如果长期失败，可能是文件服务器暂时不可用。');
+  console.error(e);
+}
+
+function pageWidth(){ return fitMode ? Math.min(760, window.innerWidth*0.94) : 760*scale; }
+
+async function renderPage(n){
+  if(rendered.has(n)) return;
+  const ph=stage.querySelector('[data-p="'+n+'"]');
+  if(!ph||!ph.classList.contains('ph')) return;
+  rendered.set(n,true);
+  try{
+    const page=await pdf.getPage(n);
+    const base=page.getViewport({scale:1});
+    const w=pageWidth();
+    const s=w/base.width;
+    const vp=page.getViewport({scale:s});
+    const cv=document.createElement('canvas');
+    cv.width=vp.width; cv.height=vp.height;
+    const ctx=cv.getContext('2d');
+    await page.render({canvasContext:ctx,viewport:vp}).promise;
+    ph.className='pg'; ph.style.width=''; ph.style.height='';
+    ph.innerHTML='';
+    ph.appendChild(cv);
+    const lbl=document.createElement('div'); lbl.className='lbl'; lbl.textContent=n;
+    ph.appendChild(lbl);
+  }catch(e){
+    ph.textContent='第 '+n+' 页 · 渲染失败（点击重试）';
+    ph.onclick=()=>{ rendered.delete(n); ph.className='pg ph'; renderPage(n); };
+    console.error('page',n,e);
+  }
+}
+
+function renderVisible(){
+  if(ticking) return; ticking=true;
+  requestAnimationFrame(()=>{
+    ticking=false;
+    const vh=window.innerHeight;
+    let best=1, bestD=Infinity;
+    stage.querySelectorAll('.pg').forEach(el=>{
+      const r=el.getBoundingClientRect();
+      const d=Math.abs(r.top+r.height/2-vh/2);
+      if(d<bestD){bestD=d;best=+el.dataset.p;}
+      if(r.top<vh*2 && r.bottom>-vh*2) renderPage(+el.dataset.p);
+    });
+    curEl.textContent=best; jump.value=best;
+    prev.disabled=best<=1; next.disabled=best>=total;
+    const st=window.scrollY, h=document.documentElement.scrollHeight-vh;
+    prog.style.width=(h>0?Math.min(100,st/h*100):0)+'%';
+  });
+}
+window.addEventListener('scroll',renderVisible,{passive:true});
+window.addEventListener('resize',()=>{ // 适应宽度时按比例重排已渲染页
+  if(!fitMode) return;
+  const w=pageWidth();
+  stage.querySelectorAll('.pg:not(.ph)').forEach(el=>{ el.style.width=w+'px'; });
+});
+
+function goto(n){
+  n=Math.max(1,Math.min(total,n));
+  const el=stage.querySelector('[data-p="'+n+'"]');
+  if(el) el.scrollIntoView({behavior:'smooth',block:'start'});
+  renderPage(n);
+}
+prev.onclick=()=>goto(+curEl.textContent-1);
+next.onclick=()=>goto(+curEl.textContent+1);
+jump.onchange=()=>goto(+jump.value||1);
+document.getElementById('zin').onclick=()=>{ fitMode=false; scale=Math.min(2.5,scale+0.25); const w=760*scale;
+  stage.querySelectorAll('.pg').forEach(el=>el.style.width=w+'px'); };
+document.getElementById('zout').onclick=()=>{ fitMode=false; scale=Math.max(0.5,scale-0.25); const w=760*scale;
+  stage.querySelectorAll('.pg').forEach(el=>el.style.width=w+'px'); };
+document.getElementById('fit').onclick=()=>{ fitMode=true; const w=pageWidth();
+  stage.querySelectorAll('.pg').forEach(el=>el.style.width=w+'px'); };
+</script>
+</body>
+</html>

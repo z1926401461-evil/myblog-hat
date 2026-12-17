@@ -1,0 +1,2173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#f7f2ea">
+    <title>孵化蛋温全流程记录系统</title>
+    <style>
+        :root {
+            --bg: #f7f2ea;
+            --card: #fffdfa;
+            --ink: #2f2418;
+            --ink-2: #5c4c3d;
+            --muted: #8d7a66;
+            --line: #ece2d5;
+            --line-2: #ddcdb8;
+            --brand: #b45309;
+            --brand-2: #d97706;
+            --brand-soft: #fdf1e0;
+            --brand-deep: #8a4b0c;
+            --danger: #c0341a;
+            --radius: 15px;
+            --shadow-1: 0 1px 2px rgba(70, 45, 15, .05), 0 1px 3px rgba(70, 45, 15, .05);
+            --shadow-2: 0 10px 26px -10px rgba(90, 60, 20, .28);
+            --tb-h: 52px;
+        }
+
+        * { -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+            margin: 0;
+            padding: 0;
+            background:
+                radial-gradient(920px 440px at 50% -200px, #fdf4e4 0%, rgba(253, 244, 228, 0) 70%),
+                var(--bg);
+            background-attachment: fixed;
+            color: var(--ink);
+            font-size: 14px;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* ================= 通用工具栏 ================= */
+        .toolbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            min-height: var(--tb-h);
+            box-sizing: border-box;
+            padding: 9px 13px;
+            padding-top: calc(9px + env(safe-area-inset-top, 0px));
+            background: rgba(255, 253, 249, .87);
+            -webkit-backdrop-filter: saturate(180%) blur(14px);
+            backdrop-filter: saturate(180%) blur(14px);
+            border-bottom: 1px solid rgba(90, 60, 20, .10);
+            box-shadow: 0 6px 20px -18px rgba(90, 60, 20, .8);
+        }
+        .toolbar::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: -1px;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(217, 119, 6, .55), rgba(160, 70, 8, .35), transparent);
+            opacity: .8;
+            pointer-events: none;
+        }
+        /* 宽屏时工具条内容与下方内容列对齐 */
+        #page-list .toolbar {
+            padding-left: max(13px, calc((100% - 760px) / 2));
+            padding-right: max(13px, calc((100% - 760px) / 2));
+        }
+        #page-detail .toolbar {
+            padding-left: max(13px, calc((100% - 1180px) / 2));
+            padding-right: max(13px, calc((100% - 1180px) / 2));
+        }
+
+        .title-area {
+            font-weight: 700;
+            font-size: 16px;
+            letter-spacing: .3px;
+            flex: 1;
+            min-width: 70px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: var(--ink);
+        }
+        #page-list .title-area { display: flex; align-items: center; gap: 8px; }
+
+        /* 工具条按钮组：窄屏时整组换到第二行，避免被裁 */
+        .tb-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex: 0 0 auto;
+            margin-left: auto;
+        }
+
+        @media (max-width: 520px) {
+            .tb-actions {
+                width: 100%;
+                justify-content: flex-start;
+                gap: 5px;
+            }
+            .toolbar { gap: 5px; }
+        }
+        #page-list .title-area::before {
+            content: "";
+            width: 9px;
+            height: 9px;
+            flex: 0 0 9px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, #ffd07a, #e2912a 60%, #b45309);
+            box-shadow: 0 0 0 3px rgba(217, 119, 6, .14);
+        }
+
+        /* 详情页标题：名称 + 机型分组小字 */
+        #detail-title { text-align: center; }
+        #detail-title .t-name { font-weight: 700; }
+        #detail-title .t-sub {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--muted);
+            margin-left: 5px;
+            letter-spacing: 0;
+        }
+        #detail-title .t-edit { font-size: 11px; color: var(--muted); opacity: .75; margin-left: 4px; }
+        @media (max-width: 600px) {
+            #detail-title .t-sub { display: none; }
+        }
+        @media (max-width: 430px) {
+            .btn-back .t-back-text { display: none; }
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            height: 34px;
+            padding: 0 13px;
+            border: 1px solid transparent;
+            border-radius: 9px;
+            background: linear-gradient(180deg, #f2b85c, #e09a2c);
+            color: #43300f;
+            font-family: inherit;
+            font-size: 13.5px;
+            font-weight: 600;
+            line-height: 1;
+            white-space: nowrap;
+            cursor: pointer;
+            box-shadow: 0 1px 2px rgba(70, 45, 15, .12), inset 0 1px 0 rgba(255, 255, 255, .5);
+            transition: transform .12s ease, box-shadow .18s ease, background .18s ease, border-color .18s ease, color .18s ease;
+        }
+        .btn:active { transform: translateY(1px) scale(.99); }
+        .btn-green {
+            background: linear-gradient(180deg, #c26613, #9c4408);
+            border-color: rgba(120, 50, 5, .5);
+            color: #fff;
+            box-shadow: 0 2px 6px -2px rgba(140, 60, 8, .55), inset 0 1px 0 rgba(255, 255, 255, .2);
+        }
+        .btn-gray {
+            background: var(--card);
+            color: var(--ink-2);
+            border-color: var(--line-2);
+            box-shadow: var(--shadow-1);
+        }
+        .btn-sm { height: 31px; padding: 0 10px; font-size: 12.5px; border-radius: 8px; }
+        .btn:focus-visible { outline: 2px solid var(--brand-2); outline-offset: 2px; }
+        @media (hover: hover) {
+            .btn:hover { box-shadow: var(--shadow-2); }
+            .btn-green:hover { box-shadow: 0 6px 16px -6px rgba(140, 60, 8, .7); }
+            .btn-gray:hover { background: #fdf7ee; border-color: #cdb79b; color: var(--ink); }
+        }
+
+        /* ================= 首页列表 ================= */
+        #page-list { padding: 0; }
+        #obj-list-container {
+            max-width: 760px;
+            margin-left: auto;
+            margin-right: auto;
+            padding: 0 13px;
+            box-sizing: border-box;
+        }
+        .empty-tip {
+            text-align: center;
+            color: var(--muted);
+            margin: 54px auto 40px;
+            max-width: 760px;
+            padding: 0 24px;
+            line-height: 1.7;
+            box-sizing: border-box;
+        }
+        .empty-tip::before {
+            content: "";
+            display: block;
+            width: 54px;
+            height: 62px;
+            margin: 0 auto 16px;
+            border-radius: 50% 50% 46% 46% / 62% 62% 38% 38%;
+            background: radial-gradient(120% 90% at 32% 26%, #fffdf8 10%, #f7ebd6 55%, #ecdcbf 100%);
+            box-shadow: inset 0 0 0 1px #e9dcc7, 0 12px 22px -16px rgba(90, 60, 20, .8);
+        }
+        .empty-tip h2 {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--ink-2);
+            margin: 0 0 6px;
+        }
+        .empty-tip p { margin: 0; font-size: 13px; }
+
+        .obj-card {
+            position: relative;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            background: linear-gradient(180deg, #fffdfa, #fffcf7);
+            padding: 14px 14px 14px 17px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            margin-bottom: 10px;
+            box-shadow: var(--shadow-1);
+            cursor: pointer;
+            overflow: hidden;
+            transition: transform .16s ease, box-shadow .2s ease, border-color .2s ease;
+        }
+        .obj-card::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 12px;
+            bottom: 12px;
+            width: 3px;
+            border-radius: 0 3px 3px 0;
+            background: linear-gradient(180deg, #f0b257, #c2580c);
+            opacity: .55;
+            transition: opacity .2s ease, top .2s ease, bottom .2s ease;
+        }
+        .obj-card:active { background: #fdf8f1; }
+        @media (hover: hover) {
+            .obj-card:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 12px 28px -14px rgba(90, 60, 20, .5);
+                border-color: #e0d0b6;
+            }
+            .obj-card:hover::before { opacity: 1; top: 0; bottom: 0; border-radius: 0 3px 3px 0; }
+        }
+        .obj-name {
+            font-weight: 700;
+            font-size: 15.5px;
+            color: var(--ink);
+            letter-spacing: .2px;
+            line-height: 1.3;
+        }
+        .obj-meta {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            line-height: 1.4;
+        }
+        .obj-meta .tag {
+            display: inline-flex;
+            align-items: center;
+            height: 20px;
+            padding: 0 7px;
+            border-radius: 6px;
+            background: var(--brand-soft);
+            color: var(--brand-deep);
+            font-size: 11.5px;
+            font-weight: 600;
+        }
+        .obj-meta .tag-ghost {
+            background: #f8f2e8;
+            color: var(--ink-2);
+            box-shadow: inset 0 0 0 1px var(--line);
+        }
+        .obj-actions { display: flex; gap: 4px; flex: 0 0 auto; }
+
+        .obj-main { flex: 1; min-width: 0; }
+        .obj-main .obj-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .btn-icon {
+            width: 32px;
+            height: 32px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid transparent;
+            border-radius: 9px;
+            background: transparent;
+            font-size: 15px;
+            line-height: 1;
+            color: var(--muted);
+            cursor: pointer;
+            transition: background .16s ease, color .16s ease, border-color .16s ease;
+        }
+        @media (hover: hover) {
+            .btn-icon:hover { background: #fbf3e7; border-color: var(--line); color: var(--ink); }
+            .btn-icon.danger:hover { background: #fdf0ec; border-color: #f3d3ca; color: var(--danger); }
+        }
+
+        .tip-line {
+            font-size: 12px;
+            color: var(--muted);
+            text-align: center;
+            max-width: 760px;
+            margin: 22px auto 30px;
+            padding: 0 22px;
+            line-height: 1.85;
+            /* 让 max-width 把 padding 算进去：760~804px 视口下不加会横向溢出 4px */
+            box-sizing: border-box;
+        }
+
+        /* 分组：标题 + 数量 + 折叠 */
+        .group-block { margin-bottom: 4px; }
+        .group-header {
+            position: sticky;
+            top: var(--tb-h, 52px);
+            z-index: 60;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 253, 249, .94);
+            -webkit-backdrop-filter: blur(8px);
+            backdrop-filter: blur(8px);
+            padding: 9px 12px;
+            margin: 14px 0 8px;
+            border: 1px solid var(--line);
+            border-left: 3px solid var(--brand-2);
+            border-radius: 10px;
+            font-size: 13px;
+            color: var(--ink);
+            cursor: pointer;
+            user-select: none;
+            box-shadow: var(--shadow-1);
+            transition: box-shadow .2s ease, background .2s ease;
+        }
+        @media (hover: hover) { .group-header:hover { box-shadow: var(--shadow-2); } }
+        .group-header .g-arrow {
+            flex: 0 0 auto;
+            width: 0;
+            height: 0;
+            font-size: 0;
+            line-height: 0;
+            border-left: 4px solid transparent;
+            border-right: 4px solid transparent;
+            border-top: 5px solid #ab957a;
+            transition: transform .22s ease;
+            transform-origin: 50% 45%;
+        }
+        .group-header.collapsed .g-arrow { transform: rotate(-90deg); }
+        .group-header .g-name {
+            font-weight: 700;
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            letter-spacing: .2px;
+        }
+        .group-header .g-count {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: #6b573f;
+            background: #f8efdf;
+            border-radius: 999px;
+            padding: 2px 9px;
+        }
+        .group-body.hide { display: none; }
+
+        /* 分组筛选标签 */
+        .filter-bar {
+            display: none;
+            gap: 7px;
+            overflow-x: auto;
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 11px 13px 1px;
+            box-sizing: border-box;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+        .filter-bar::-webkit-scrollbar { display: none; }
+        .filter-bar .chip {
+            flex: 0 0 auto;
+            height: 30px;
+            padding: 0 13px;
+            border-radius: 999px;
+            border: 1px solid var(--line-2);
+            background: var(--card);
+            color: var(--ink-2);
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            box-shadow: var(--shadow-1);
+            transition: background .16s ease, color .16s ease, border-color .16s ease, box-shadow .16s ease;
+        }
+        .filter-bar .chip.sel {
+            background: linear-gradient(180deg, #c26613, #9c4408);
+            border-color: #8a3a06;
+            color: #fff;
+            box-shadow: 0 6px 14px -8px rgba(140, 60, 8, .9);
+        }
+
+        /* ================= 详情记录页 ================= */
+        #page-detail { display: none; padding-bottom: 152px; }
+        .table-container {
+            width: calc(100% - 20px);
+            max-width: 1180px;
+            margin: 12px auto;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-1);
+            overflow: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #d9c8b0 transparent;
+        }
+        .table-container::-webkit-scrollbar { height: 8px; width: 8px; }
+        .table-container::-webkit-scrollbar-thumb { background: #dccbb2; border-radius: 999px; }
+        .table-container::-webkit-scrollbar-track { background: transparent; }
+
+        table { border-collapse: collapse; text-align: center; width: 100%; min-width: 650px; }
+
+        th, td { border: 1px solid #efe7d9; padding: 0; height: 32px; min-width: 32px; }
+
+        thead th {
+            background: #faf6ef;
+            color: var(--ink-2);
+            font-size: 12.5px;
+            font-weight: 700;
+            letter-spacing: .3px;
+            padding: 10px 4px;
+            border-bottom: 2px solid #e0d2bb;
+            white-space: nowrap;
+        }
+        thead th.col-day { background: #f6f0e5; color: var(--ink); }
+
+        .col-day {
+            position: sticky;
+            left: 0;
+            z-index: 10;
+            background: #f8f3ea;
+            width: 78px;
+            min-width: 78px;
+            border-right: 1px solid var(--line-2);
+            font-weight: 700;
+            color: var(--ink);
+            font-size: 12.5px;
+            letter-spacing: .2px;
+        }
+        .col-type {
+            position: sticky;
+            left: 78px;
+            z-index: 10;
+            background: #fdfaf5;
+            width: 38px;
+            min-width: 38px;
+            border-right: 2px solid var(--line-2);
+            color: var(--ink-2);
+            font-weight: 700;
+            font-size: 12px;
+            letter-spacing: .5px;
+        }
+        .col-type.type-hl { color: #3f7a55; background: #f2f8f2; }
+        .col-type.type-zk { color: #9a5b12; background: #fdf5e8; }
+
+        /* 车位配色：蛋壳暖色调，四色可区分又不刺眼 */
+        .bg-z1c1 { background: #fdf3e2; }
+        .bg-z1c2 { background: #eff4e7; }
+        .bg-z2c1 { background: #fbe9df; }
+        .bg-z2c2 { background: #eceaf6; }
+
+        thead th.bg-z1c1 { background: #f9e7c6; color: #8a5a12; }
+        thead th.bg-z1c2 { background: #dfeccf; color: #4a6a2f; }
+        thead th.bg-z2c1 { background: #f6d7c6; color: #9c4a1e; }
+        thead th.bg-z2c2 { background: #ded7ef; color: #4f3f86; }
+
+        .thick-left { border-left: 2px solid #d9c8b0 !important; }
+
+        .empty-row {
+            padding: 38px 16px;
+            color: var(--muted);
+            font-size: 13px;
+            letter-spacing: .2px;
+        }
+        /* 空状态里的操作补充说明：只在首次使用时出现，有数据后自动消失 */
+        .empty-row .empty-sub {
+            display: block;
+            margin-top: 7px;
+            font-size: 12px;
+            opacity: .75;
+        }
+
+        /* 回流/主控、每天的分界线：暖灰细线 */
+        .line-hl-zk { border-bottom: 1px dashed #cfbc9f !important; }
+        .line-day { border-bottom: 2px solid #d9c8b0 !important; }
+
+        /* 输入格子 */
+        .cell {
+            width: 100%;
+            height: 100%;
+            min-height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 13px;
+            color: var(--ink-2);
+            font-variant-numeric: tabular-nums;
+            border-radius: 7px;
+            transition: background .14s ease, box-shadow .16s ease, color .14s ease;
+        }
+        .cell.filled { color: var(--ink); font-weight: 700; }
+        .cell.active {
+            background: #fffdf8;
+            color: var(--brand-deep);
+            font-weight: 700;
+            box-shadow: inset 0 0 0 2px var(--brand-2), 0 0 0 3px rgba(217, 119, 6, .18);
+        }
+        @media (hover: hover) {
+            .cell:not(.filled):not(.active):hover { background: rgba(255, 253, 248, .8); }
+            .cell.filled:not(.active):hover { background: rgba(255, 253, 248, .7); }
+        }
+
+        /* ================= 底部键盘 ================= */
+        .keyboard {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 100;
+            background: rgba(255, 253, 249, .95);
+            -webkit-backdrop-filter: saturate(180%) blur(12px);
+            backdrop-filter: saturate(180%) blur(12px);
+            border-top: 1px solid #eee2d2;
+            box-shadow: 0 -12px 32px -18px rgba(90, 60, 20, .9);
+            padding: 7px 10px;
+            padding-bottom: calc(7px + env(safe-area-inset-bottom, 0px));
+        }
+        .key-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            max-width: 760px;
+            margin: 0 auto;
+            font-size: 12px;
+            color: var(--ink-2);
+            padding: 1px 2px 7px;
+        }
+        .key-info .pos {
+            font-weight: 600;
+            color: var(--brand-deep);
+            background: var(--brand-soft);
+            border-radius: 999px;
+            padding: 5px 11px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            flex: 1;
+            min-width: 0;
+        }
+        .key-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; max-width: 760px; margin: 0 auto; }
+        /* 温度越高，按键底色越暖 —— 一眼看出「热度」 */
+        .key {
+            background: rgba(198, 106, 19, var(--k-a, .05));
+            border: 1px solid #e6d7c2;
+            border-radius: 9px;
+            padding: 11px 0;
+            font-family: inherit;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #3a2a18;
+            font-variant-numeric: tabular-nums;
+            cursor: pointer;
+            box-shadow: 0 1px 2px rgba(70, 45, 15, .06);
+            transition: transform .1s ease, background .14s ease, color .14s ease, border-color .14s ease;
+        }
+        .key:active {
+            transform: scale(.96);
+            background: linear-gradient(180deg, #c26613, #9c4408);
+            border-color: rgba(120, 50, 5, .6);
+            color: #fff;
+        }
+        @media (hover: hover) {
+            .key:hover { border-color: #d9bd93; background: rgba(198, 106, 19, calc(var(--k-a, .05) + .07)); }
+            .key:active:hover { border-color: rgba(120, 50, 5, .6); }
+        }
+
+        /* ================= 弹窗 ================= */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 200;
+            background: rgba(58, 38, 18, .44);
+            -webkit-backdrop-filter: blur(3px);
+            backdrop-filter: blur(3px);
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .modal-content {
+            background: linear-gradient(180deg, #fffdfa, #fffcf7);
+            width: 100%;
+            max-width: 330px;
+            box-sizing: border-box;
+            padding: 20px;
+            border-radius: 18px;
+            text-align: center;
+            box-shadow: 0 28px 60px -18px rgba(70, 45, 15, .5), 0 0 0 1px rgba(90, 60, 20, .06);
+            animation: modalIn .22s cubic-bezier(.2, .9, .3, 1.05);
+        }
+        @keyframes modalIn {
+            from { opacity: 0; transform: translateY(10px) scale(.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .modal-content h3 {
+            margin: 2px 0 14px;
+            font-size: 16.5px;
+            font-weight: 700;
+            color: var(--ink);
+            letter-spacing: .2px;
+        }
+        .modal input {
+            width: 100%;
+            box-sizing: border-box;
+            height: 42px;
+            padding: 0 12px;
+            margin: 0;
+            border: 1px solid #e3d5bf;
+            border-radius: 10px;
+            background: #fdfaf4;
+            font-family: inherit;
+            font-size: 14px;
+            color: var(--ink);
+            transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+        }
+        .modal input::placeholder { color: #b5a48c; }
+        .modal input:focus {
+            outline: none;
+            background: #fff;
+            border-color: var(--brand-2);
+            box-shadow: 0 0 0 3px rgba(217, 119, 6, .16);
+        }
+
+        .model-row { margin: 14px 0 0; text-align: left; }
+        .model-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-bottom: 7px;
+            letter-spacing: .2px;
+        }
+        .model-picker { display: flex; gap: 7px; }
+        .model-opt {
+            flex: 1;
+            border: 1.5px solid var(--line-2);
+            border-radius: 11px;
+            padding: 9px 2px;
+            background: #fffdfa;
+            cursor: pointer;
+            text-align: center;
+            transition: border-color .16s ease, background .16s ease, box-shadow .16s ease, transform .12s ease;
+        }
+        .model-opt:active { transform: scale(.98); }
+        .model-opt .m-name { font-size: 13px; font-weight: 700; color: var(--ink-2); }
+        .model-opt .m-desc { font-size: 10.5px; color: var(--muted); margin-top: 3px; white-space: nowrap; }
+        .model-opt.sel {
+            border-color: var(--brand-2);
+            background: var(--brand-soft);
+            box-shadow: 0 0 0 3px rgba(217, 119, 6, .13);
+        }
+        .model-opt.sel .m-name { color: var(--brand-deep); }
+
+        /* 表单校验提示 */
+        .field-error {
+            display: none;
+            color: var(--danger);
+            font-size: 12px;
+            text-align: left;
+            margin: 8px 0 0;
+            line-height: 1.5;
+            font-weight: 500;
+        }
+        .field-error.show { display: flex; gap: 5px; align-items: flex-start; }
+        .field-error.show::before { content: "!"; flex: 0 0 auto; width: 14px; height: 14px; margin-top: 1px; border-radius: 50%; background: #fdeae5; color: var(--danger); font-size: 10px; font-weight: 800; line-height: 14px; text-align: center; }
+        .modal input.invalid { border-color: #eaa79b; background: #fff8f6; }
+        .modal input.invalid:focus { box-shadow: 0 0 0 3px rgba(192, 52, 26, .13); border-color: var(--danger); }
+
+        .group-row { margin-top: 12px; text-align: left; }
+        .group-row input { width: 100%; box-sizing: border-box; margin: 0; height: 40px; padding: 0 12px; }
+
+        .day-inputs { display: flex; align-items: center; gap: 8px; justify-content: center; margin: 4px 0 6px; }
+        .day-inputs input { width: 74px; margin: 0; text-align: center; font-size: 19px; font-weight: 700; height: 52px; border-radius: 12px; -webkit-appearance: none; appearance: textfield; -moz-appearance: textfield; }
+        .day-inputs input::-webkit-outer-spin-button,
+        .day-inputs input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .day-inputs span { font-size: 13px; color: var(--ink-2); font-weight: 600; }
+        .hint { font-size: 12px; color: var(--muted); margin: 6px 0 0; line-height: 1.5; }
+
+        /* 轻提示 */
+        .toast {
+            position: fixed;
+            left: 50%;
+            transform: translateX(-50%) translateY(6px);
+            bottom: calc(126px + env(safe-area-inset-bottom, 0px));
+            background: rgba(58, 38, 18, .95);
+            color: #fff8ee;
+            padding: 10px 16px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 500;
+            z-index: 300;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .22s ease, transform .22s ease;
+            max-width: 80%;
+            text-align: center;
+            box-shadow: 0 12px 30px -12px rgba(70, 45, 15, .8);
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        @media (prefers-reduced-motion: reduce) {
+            * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+        }
+    
+    
+        /* ================= 深色模式（跟随博客站点的深浅色） ================= */
+        :root[data-theme="dark"] {
+            --bg: #17120e;
+            --card: #221b15;
+            --ink: #f2e8dc;
+            --ink-2: #c9b9a6;
+            --muted: #9b8a76;
+            --line: #332a22;
+            --line-2: #443930;
+            --brand: #f0a352;
+            --brand-2: #f5b13d;
+            --brand-soft: #33261a;
+            --brand-deep: #ffce8a;
+            --danger: #ff8f74;
+            --shadow-1: 0 1px 2px rgba(0, 0, 0, .5), 0 1px 3px rgba(0, 0, 0, .35);
+            --shadow-2: 0 10px 26px -10px rgba(0, 0, 0, .75);
+        }
+
+        :root[data-theme="dark"] body {
+            background:
+                radial-gradient(920px 440px at 50% -200px, #2a2016 0%, rgba(42, 32, 22, 0) 70%),
+                var(--bg);
+            color: var(--ink);
+        }
+
+        /* 工具条 / 键盘 / 分组标题：原来是半透明白 */
+        :root[data-theme="dark"] .toolbar {
+            background: rgba(26, 21, 17, .88);
+            border-bottom-color: rgba(255, 216, 160, .10);
+        }
+        :root[data-theme="dark"] .keyboard {
+            background: rgba(24, 19, 15, .95);
+            border-top-color: #342a20;
+            box-shadow: 0 -12px 32px -18px rgba(0, 0, 0, .9);
+        }
+        :root[data-theme="dark"] .group-header {
+            background: rgba(36, 29, 22, .94);
+        }
+        :root[data-theme="dark"] .group-header .g-arrow { border-top-color: #8a7962; }
+        :root[data-theme="dark"] .group-header .g-count {
+            color: #cbb794;
+            background: #2e251b;
+        }
+
+        /* 卡片 */
+        :root[data-theme="dark"] .obj-card {
+            background: linear-gradient(180deg, #241d16, #201a14);
+        }
+        :root[data-theme="dark"] .obj-card:active { background: #2a221a; }
+        :root[data-theme="dark"] .obj-meta .tag-ghost { background: #2a221a; }
+        :root[data-theme="dark"] .btn-gray:hover { background: #2b231b; border-color: #4b3e32; }
+        :root[data-theme="dark"] .btn-icon:hover { background: #2b231b; }
+
+        /* 空状态的蛋形 */
+        :root[data-theme="dark"] .empty-tip::before {
+            background: radial-gradient(120% 90% at 32% 26%, #6b5433 8%, #4a3a26 52%, #33291c 100%);
+            box-shadow: inset 0 0 0 1px #5c4a33, 0 14px 26px -14px rgba(0, 0, 0, .95);
+        }
+
+        /* 表格：网格线、表头、冻结列 */
+        :root[data-theme="dark"] th,
+        :root[data-theme="dark"] td { border-color: #352c22; }
+        :root[data-theme="dark"] thead th {
+            background: #261f18;
+            border-bottom-color: #463a2c;
+        }
+        :root[data-theme="dark"] thead th.col-day { background: #2b231a; }
+        :root[data-theme="dark"] .col-day { background: #241d16; }
+        :root[data-theme="dark"] .col-type { background: #201a14; }
+        :root[data-theme="dark"] .col-type.type-hl { color: #82c99e; background: #1d2a20; }
+        :root[data-theme="dark"] .col-type.type-zk { color: #e9b678; background: #2c2418; }
+
+        /* 车位四色：压暗但保留冷暖区分 */
+        :root[data-theme="dark"] .bg-z1c1 { background: #2a2417; }
+        :root[data-theme="dark"] .bg-z1c2 { background: #222a1d; }
+        :root[data-theme="dark"] .bg-z2c1 { background: #2c211a; }
+        :root[data-theme="dark"] .bg-z2c2 { background: #252235; }
+        :root[data-theme="dark"] thead th.bg-z1c1 { background: #3d3218; color: #e9c477; }
+        :root[data-theme="dark"] thead th.bg-z1c2 { background: #2c3a22; color: #a9cf8c; }
+        :root[data-theme="dark"] thead th.bg-z2c1 { background: #3e2a1e; color: #e8a582; }
+        :root[data-theme="dark"] thead th.bg-z2c2 { background: #322c47; color: #b7a9e8; }
+
+        /* 分隔线 */
+        :root[data-theme="dark"] .thick-left { border-left-color: #4a3c2d !important; }
+        :root[data-theme="dark"] .line-hl-zk { border-bottom-color: #4a3b2b !important; }
+        :root[data-theme="dark"] .line-day { border-bottom-color: #4a3c2d !important; }
+
+        /* 选中格与悬停 */
+        :root[data-theme="dark"] .cell.active { background: #332617; color: #ffd79b; }
+        :root[data-theme="dark"] .cell:not(.filled):not(.active):hover { background: rgba(255, 236, 210, .05); }
+        :root[data-theme="dark"] .cell.filled:not(.active):hover { background: rgba(255, 236, 210, .07); }
+
+        /* 键盘按键 */
+        :root[data-theme="dark"] .key {
+            background: rgba(226, 150, 66, var(--k-a, .05));
+            border-color: #3f3327;
+            color: #ecdfcd;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, .45);
+        }
+        @media (hover: hover) {
+            :root[data-theme="dark"] .key:hover { border-color: #5c4832; }
+        }
+
+        /* 滚动条 */
+        :root[data-theme="dark"] .table-container { scrollbar-color: #4a3c2d transparent; }
+        :root[data-theme="dark"] .table-container::-webkit-scrollbar-thumb { background: #453829; }
+
+        /* 弹窗 */
+        :root[data-theme="dark"] .modal { background: rgba(0, 0, 0, .62); }
+        :root[data-theme="dark"] .modal-content {
+            background: linear-gradient(180deg, #241d16, #1f1913);
+            box-shadow: 0 28px 60px -18px rgba(0, 0, 0, .8), 0 0 0 1px rgba(255, 220, 170, .06);
+        }
+        :root[data-theme="dark"] .modal input {
+            background: #1b1611;
+            border-color: #40352a;
+            color: var(--ink);
+        }
+        :root[data-theme="dark"] .modal input::placeholder { color: #7d6e5d; }
+        :root[data-theme="dark"] .modal input:focus { background: #241d16; }
+        :root[data-theme="dark"] .modal input.invalid { background: #2c1a17; border-color: #a5563f; }
+        :root[data-theme="dark"] .model-opt { background: #221b15; }
+        :root[data-theme="dark"] .field-error.show::before { background: #3b2018; }
+        :root[data-theme="dark"] .toast { background: rgba(244, 232, 214, .96); color: #2b1d0d; }
+    </style>
+</head>
+<body>
+    <script>
+    /* 跟随宿主站点（博客）的深浅色；独立打开时跟随系统 */
+    (function () {
+        var root = document.documentElement;
+        function apply(t) {
+            if (t === 'dark' || t === 'light') root.setAttribute('data-theme', t);
+        }
+        var pd = null;
+        try { if (window.parent && window.parent !== window) pd = window.parent.document; } catch (e) { pd = null; }
+        if (pd && pd.documentElement) {
+            apply(pd.documentElement.getAttribute('data-theme'));
+            try {
+                new MutationObserver(function () {
+                    apply(pd.documentElement.getAttribute('data-theme'));
+                }).observe(pd.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+            } catch (e) {}
+        } else {
+            // 与 Starlight 判断一致：以 light 是否匹配为准，两者都不匹配时按深色处理
+            var mqDark = window.matchMedia('(prefers-color-scheme: dark)');
+            var mqLight = window.matchMedia('(prefers-color-scheme: light)');
+            var pick = function () { return mqDark.matches ? 'dark' : (mqLight.matches ? 'light' : 'dark'); };
+            apply(pick());
+            var onScheme = function () { apply(pick()); };
+            if (mqDark.addEventListener) { mqDark.addEventListener('change', onScheme); mqLight.addEventListener('change', onScheme); }
+        }
+    })();
+    </script>
+
+
+    <!-- 首页：测量对象列表 -->
+    <div id="page-list">
+        <div class="toolbar">
+            <div class="title-area">蛋温记录系统</div>
+            <div class="tb-actions">
+                <button class="btn btn-sm btn-gray" onclick="exportBackup()">备份</button>
+                <button class="btn btn-sm btn-gray" onclick="document.getElementById('import-file').click()">恢复</button>
+                <button class="btn btn-sm btn-green" onclick="openObjModal()">+ 新建测量对象</button>
+            </div>
+        </div>
+        <div id="group-filter" class="filter-bar"></div>
+        <div id="obj-list-container" style="margin-top: 10px;">
+            <!-- 列表由JS渲染 -->
+        </div>
+        <div class="tip-line">
+            数据保存在本机浏览器，清缓存会丢失，建议定期点「备份」存成 JSON 文件。
+        </div>
+        <input type="file" id="import-file" accept=".json,application/json" style="display:none" onchange="importBackup(this)">
+    </div>
+
+    <!-- 详情页：数据录入 -->
+    <div id="page-detail">
+        <div class="toolbar">
+            <button class="btn btn-sm btn-gray btn-back" onclick="backToList()" aria-label="返回列表" title="返回列表">← <span class="t-back-text">返回</span></button>
+            <div class="title-area" id="detail-title" style="cursor: pointer;" onclick="openObjModal(currentObjId)" title="点击修改名称 / 分组">孵化机名</div>
+            <div class="tb-actions">
+                <button class="btn btn-sm" onclick="addNewDay()">+ 添加天数</button>
+                <button class="btn btn-sm btn-gray" onclick="document.getElementById('import-sheet-file').click()">导入</button>
+                <button class="btn btn-sm btn-green" onclick="exportExcel()">导出Excel</button>
+            </div>
+        </div>
+        <input type="file" id="import-sheet-file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" style="display:none" onchange="importSheet(this)">
+
+        <div class="table-container">
+            <table>
+                <thead id="tableHead"></thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 全局键盘 -->
+    <div class="keyboard" id="global-keyboard" style="display: none;">
+        <div class="key-info">
+            <div class="pos" id="key-pos">未选中格子（点格子开始）</div>
+            <button class="btn btn-sm btn-gray" onclick="clearCell()">清除</button>
+        </div>
+        <div class="key-grid" id="temp-keys"></div>
+    </div>
+
+    <!-- 弹窗：输入名字 -->
+    <div class="modal" id="inputModal">
+        <div class="modal-content">
+            <h3 id="modal-title">提示</h3>
+            <input type="text" id="modal-input" placeholder="请输入待测机器名称..." autocomplete="off" oninput="clearModalError()" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmModal();}">
+            <div class="field-error" id="modal-error"></div>
+            <div class="group-row">
+                <div class="model-label">分组（选填，便于分类查找）</div>
+                <input type="text" id="modal-group" list="group-options" placeholder="如：一号车间 / 鸭棚 A" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmModal();}">
+                <datalist id="group-options"></datalist>
+            </div>
+            <div class="model-row" id="model-row">
+                <div class="model-label">选择机型（决定车位数量，建好后不可更改）</div>
+                <div class="model-picker" id="model-picker"></div>
+            </div>
+            <div style="display:flex; gap:10px; margin-top:10px;">
+                <button class="btn btn-gray" style="flex:1" onclick="closeModal()">取消</button>
+                <button class="btn btn-green" style="flex:1" onclick="confirmModal()">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 弹窗：填写天数/小时 -->
+    <div class="modal" id="dayModal">
+        <div class="modal-content">
+            <h3 id="day-modal-title">添加新的一天</h3>
+            <div class="day-inputs">
+                <input type="number" id="day-input-d" inputmode="numeric" min="0" max="99" placeholder="0">
+                <span>天</span>
+                <input type="number" id="day-input-h" inputmode="numeric" min="0" max="23" placeholder="0">
+                <span>小时</span>
+            </div>
+            <p class="hint" id="day-modal-hint">天 0-99，小时 0-23</p>
+            <div style="display:flex; gap:10px; margin-top:10px;">
+                <button class="btn btn-gray" style="flex:1" onclick="closeDayModal()">取消</button>
+                <button class="btn btn-green" style="flex:1" onclick="confirmDayModal()">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+<script>
+    // --- 核心配置：机型与车位 ---
+    // 40320型 / 60480型 不分区，直接叫 1、2、3 车位；120960型 按区叫 一区一车位 等
+    const MODELS = {
+        m40320: { id: "m40320", name: "40320型", desc: "各 2 车位", zones: [
+            { name: "1车位", id: "c1", color: "bg-z1c1" },
+            { name: "2车位", id: "c2", color: "bg-z1c2" }
+        ]},
+        m60480: { id: "m60480", name: "60480型", desc: "各 3 车位", zones: [
+            { name: "1车位", id: "c1", color: "bg-z1c1" },
+            { name: "2车位", id: "c2", color: "bg-z1c2" },
+            { name: "3车位", id: "c3", color: "bg-z2c1" }
+        ]},
+        m120960: { id: "m120960", name: "120960型", desc: "各 4 车位", zones: [
+            { name: "一区一车位", id: "z1c1", color: "bg-z1c1" },
+            { name: "一区二车位", id: "z1c2", color: "bg-z1c2" },
+            { name: "二区一车位", id: "z2c1", color: "bg-z2c1" },
+            { name: "二区二车位", id: "z2c2", color: "bg-z2c2" }
+        ]}
+    };
+    const DEFAULT_MODEL = "m120960";
+
+    function getZones(obj) {
+        return (MODELS[obj && obj.model] || MODELS[DEFAULT_MODEL]).zones;
+    }
+    function getModel(obj) {
+        return MODELS[obj && obj.model] || MODELS[DEFAULT_MODEL];
+    }
+
+    let zones = MODELS[DEFAULT_MODEL].zones; // 当前打开对象的车位列表
+
+    const temps = [];
+    for (let i = 37.5; i <= 39.01; i += 0.1) temps.push(i.toFixed(1));
+
+    const STORE_KEY = 'incubator_objects_v6';
+
+    // --- 数据结构守卫 ---
+    // 本地缓存和备份文件都可能被外部改坏（手改、同步冲突、写一半断电）。
+    // 只要混进一条 null 或字段缺失的数据，列表渲染就会抛错，整个工具白屏，所以进出都过一遍。
+    function isUsableObject(o) {
+        return !!o && typeof o === 'object' && !Array.isArray(o)
+            && typeof o.name === 'string' && o.name.trim() !== ''
+            && (o.records === undefined
+                || (!!o.records && typeof o.records === 'object' && !Array.isArray(o.records)));
+    }
+
+    function sanitizeObject(o, fallbackId) {
+        const records = {};
+        if (o.records && typeof o.records === 'object' && !Array.isArray(o.records)) {
+            Object.keys(o.records).forEach(day => {
+                const rec = o.records[day];
+                if (rec && typeof rec === 'object' && !Array.isArray(rec)) records[day] = rec;
+            });
+        }
+        return {
+            id: String(o.id || fallbackId || ('o' + Date.now())),
+            name: String(o.name).trim(),
+            group: o.group ? String(o.group).trim() : '',
+            model: MODELS[o.model] ? o.model : DEFAULT_MODEL,
+            createTime: Number(o.createTime) || Date.now(),
+            records: records
+        };
+    }
+
+    // 读缓存：解析失败或结构不对时退回空数据，绝不让整个脚本挂掉
+    function loadObjects() {
+        let raw = null;
+        try { raw = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { raw = null; }
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+        const out = {};
+        let dropped = 0;
+        Object.keys(raw).forEach(k => {
+            if (isUsableObject(raw[k])) out[k] = sanitizeObject(raw[k], k);
+            else dropped++;
+        });
+        if (dropped) console.warn('已忽略 ' + dropped + ' 条损坏的测量对象记录');
+        return out;
+    }
+
+    // --- 状态数据 ---
+    let allObjects = loadObjects();
+    let currentObjId = null; // 当前正在测量的对象ID
+
+    let currentActiveId = null;
+    let activeDay = null;
+    let jumpOrder = []; // 打点顺延顺序
+    let editingId = null; // 弹窗当前编辑的对象（null 表示新建）
+    let dayModalAction = null; // 天数弹窗回调
+    let pickedModel = DEFAULT_MODEL; // 弹窗里选中的机型
+
+    // --- 分组状态 ---
+    const UNGROUPED = '__none__'; // 未分组的虚拟分组键
+    const ALL_GROUP = '__all__';  // 筛选「全部」
+    const COLLAPSE_KEY = 'incubator_groups_collapsed_v1';
+    let groupFilter = ALL_GROUP;
+    let collapsedGroups = [];
+    try { collapsedGroups = JSON.parse(localStorage.getItem(COLLAPSE_KEY)) || []; } catch (e) { collapsedGroups = []; }
+    if (!Array.isArray(collapsedGroups)) collapsedGroups = [];
+
+    // --- 工具函数 ---
+    const DAY_RE = /^(\d+)天(\d+)小时$/;
+
+    // HTML 转义，避免对象名里的特殊字符破坏页面
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    // 天数排序：统一按「天*24+小时」换算，兼容老的随意文本（排最后）
+    function daySortValue(k) {
+        const m = DAY_RE.exec(k);
+        if (m) return parseInt(m[1], 10) * 24 + parseInt(m[2], 10);
+        const n = parseFloat(k);
+        return isNaN(n) ? Infinity : n;
+    }
+    function sortDays(records) {
+        return Object.keys(records).sort((a, b) => {
+            const va = daySortValue(a), vb = daySortValue(b);
+            if (va !== vb) return va - vb;
+            return String(a).localeCompare(String(b), 'zh');
+        });
+    }
+
+    let toastTimer = null;
+    function toast(msg, ms) {
+        const el = document.getElementById('toast');
+        el.innerText = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), ms || 1800);
+    }
+
+    // --- 初始化 ---
+    function init() {
+        const keyGrid = document.getElementById('temp-keys');
+        temps.forEach((t, idx) => {
+            let btn = document.createElement('button');
+            btn.className = 'key'; btn.innerText = t;
+            // 温度越高，按键底色越暖（37.5 → 39.0 由浅到深）
+            const alpha = (0.03 + (idx / Math.max(temps.length - 1, 1)) * 0.14).toFixed(3);
+            if (btn.style && btn.style.setProperty) btn.style.setProperty('--k-a', alpha);
+            btn.onclick = () => inputTemp(t);
+            keyGrid.appendChild(btn);
+        });
+        // Esc 关闭当前弹窗
+        document.addEventListener('keydown', e => {
+            if (e.key !== 'Escape') return;
+            if (document.getElementById('dayModal').style.display === 'flex') { closeDayModal(); return; }
+            if (document.getElementById('inputModal').style.display === 'flex') closeModal();
+        });
+        renderList();
+    }
+
+    // --- 页面1：列表页逻辑 ---
+    // 工具条高度会随内容换行变化，分组标题的吸顶位置跟着它走
+    function syncStickyTop() {
+        const tb = document.querySelector('#page-list .toolbar');
+        // 列表页隐藏时高度为 0，别把吸顶位置改成 0
+        if (tb && tb.offsetHeight > 0) document.documentElement.style.setProperty('--tb-h', tb.offsetHeight + 'px');
+    }
+
+    function objGroupName(obj) {
+        return (obj && obj.group ? String(obj.group).trim() : '');
+    }
+
+    // 已有分组名（去重排序）
+    function allGroupNames() {
+        const set = new Set();
+        Object.values(allObjects).forEach(o => { const g = objGroupName(o); if (g) set.add(g); });
+        return Array.from(set).sort((a, b) => a.localeCompare(b, 'zh'));
+    }
+
+    function saveCollapsed() {
+        localStorage.setItem(COLLAPSE_KEY, JSON.stringify(collapsedGroups));
+    }
+
+    const ICON_EDIT = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.6 3.4a2.1 2.1 0 0 1 3 3L7.5 18.5 3 20l1.5-4.5Z"/></svg>';
+    const ICON_TRASH = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4.5A1.5 1.5 0 0 1 9.5 3h5A1.5 1.5 0 0 1 16 4.5V6"/><path d="M18.5 6l-.9 13.1A2 2 0 0 1 15.6 21H8.4a2 2 0 0 1-2-1.9L5.5 6"/><path d="M10 10.5v6M14 10.5v6"/></svg>';
+
+    function objCardHTML(obj) {
+        if (!obj || typeof obj !== 'object') return '';
+        const dayCount = Object.keys(obj.records || {}).length;
+        const modelName = getModel(obj).name;
+        const g = objGroupName(obj);
+        return `<div class="obj-card" onclick="openObject('${esc(obj.id)}')">
+            <div class="obj-main">
+                <div class="obj-name">${esc(obj.name)}</div>
+                <div class="obj-meta">
+                    <span class="tag">${esc(modelName)}</span>
+                    ${g ? `<span class="tag tag-ghost">${esc(g)}</span>` : ''}
+                    <span>${dayCount ? `已记录 ${dayCount} 天` : '尚未记录'}</span>
+                </div>
+            </div>
+            <div class="obj-actions" onclick="event.stopPropagation()">
+                <button class="btn-icon" onclick="openObjModal('${esc(obj.id)}')" title="修改名称 / 分组" aria-label="修改">${ICON_EDIT}</button>
+                <button class="btn-icon danger" onclick="deleteObject('${esc(obj.id)}')" title="删除" aria-label="删除">${ICON_TRASH}</button>
+            </div>
+        </div>`;
+    }
+
+    function renderList() {
+        syncStickyTop();
+        const container = document.getElementById('obj-list-container');
+        const filterBox = document.getElementById('group-filter');
+        const objs = Object.values(allObjects).sort((a, b) => b.createTime - a.createTime);
+
+        if (objs.length === 0) {
+            filterBox.style.display = 'none';
+            filterBox.innerHTML = '';
+            container.innerHTML = `<div class="empty-tip">
+                <h2>暂无测量对象</h2>
+                <p>请点击「+ 新建测量对象」开始记录</p>
+            </div>`;
+            return;
+        }
+
+        const groups = allGroupNames();
+
+        // 装桶：具名分组按名称排前面，未分组的固定排最后
+        const buckets = new Map();
+        groups.forEach(g => buckets.set(g, []));
+        const ungrouped = [];
+        objs.forEach(o => {
+            const g = objGroupName(o);
+            if (g && buckets.has(g)) buckets.get(g).push(o);
+            else ungrouped.push(o);
+        });
+        if (ungrouped.length) buckets.set(UNGROUPED, ungrouped);
+
+        // 筛选标签（无分组时不显示，避免多一行占地方）
+        if (groups.length) {
+            const chip = (key, text, count) =>
+                `<button class="chip ${groupFilter === key ? 'sel' : ''}" data-g="${esc(key)}" onclick="setGroupFilter(this.dataset.g)">${esc(text)} (${count})</button>`;
+            let fh = chip(ALL_GROUP, '全部', objs.length);
+            groups.forEach(g => fh += chip(g, g, buckets.get(g).length));
+            if (ungrouped.length) fh += chip(UNGROUPED, '未分组', ungrouped.length);
+            filterBox.innerHTML = fh;
+            filterBox.style.display = 'flex';
+        } else {
+            filterBox.style.display = 'none';
+            filterBox.innerHTML = '';
+            groupFilter = ALL_GROUP;
+        }
+
+        // 筛选的分组被删空后退回「全部」
+        if (groupFilter !== ALL_GROUP && !buckets.has(groupFilter)) groupFilter = ALL_GROUP;
+
+        let html = '';
+        let shown = 0;
+        buckets.forEach((list, name) => {
+            if (!list.length) return;
+            if (groupFilter !== ALL_GROUP && groupFilter !== name) return;
+            shown += list.length;
+            const collapsed = collapsedGroups.indexOf(name) !== -1;
+            const displayName = name === UNGROUPED ? '未分组' : name;
+            html += `<div class="group-block">
+                <div class="group-header ${collapsed ? 'collapsed' : ''}" data-g="${esc(name)}" onclick="toggleGroup(this.dataset.g)">
+                    <span class="g-arrow">▾</span>
+                    <span class="g-name">${esc(displayName)}</span>
+                    <span class="g-count">${list.length} 台</span>
+                </div>
+                <div class="group-body ${collapsed ? 'hide' : ''}">`;
+            list.forEach(obj => { html += objCardHTML(obj); });
+            html += `</div></div>`;
+        });
+
+        if (!shown) html = `<div class="empty-tip"><p>该分组下暂无测量对象</p></div>`;
+        container.innerHTML = html;
+    }
+
+    function toggleGroup(name) {
+        const i = collapsedGroups.indexOf(name);
+        if (i === -1) collapsedGroups.push(name);
+        else collapsedGroups.splice(i, 1);
+        saveCollapsed();
+        renderList();
+    }
+
+    function setGroupFilter(g) {
+        groupFilter = g;
+        renderList();
+    }
+
+    function openObjModal(id = null) {
+        editingId = id || null;
+        const isEdit = !!editingId;
+        document.getElementById('modal-title').innerText = isEdit ? "修改名称 / 分组" : "新建测量对象";
+        document.getElementById('modal-input').value = isEdit ? allObjects[editingId].name : "";
+        document.getElementById('modal-group').value = isEdit ? objGroupName(allObjects[editingId]) : "";
+        renderGroupOptions();
+        // 机型决定车位布局，不同机型不能互转，所以只有新建时能选；已建的只读沿用
+        document.getElementById('model-row').style.display = isEdit ? 'none' : 'block';
+        pickedModel = isEdit ? getModel(allObjects[editingId]).id : DEFAULT_MODEL;
+        if (!isEdit) renderModelPicker();
+        clearModalError();
+        document.getElementById('inputModal').style.display = 'flex';
+        setTimeout(() => document.getElementById('modal-input').focus(), 50);
+    }
+
+    // 分组输入框的候选：已有分组直接选，没有就手打新的
+    function renderGroupOptions() {
+        document.getElementById('group-options').innerHTML =
+            allGroupNames().map(g => `<option value="${esc(g)}"></option>`).join('');
+    }
+
+    function renderModelPicker() {
+        const box = document.getElementById('model-picker');
+        box.innerHTML = Object.values(MODELS).map(m => `
+            <div class="model-opt ${m.id === pickedModel ? 'sel' : ''}" onclick="pickModel('${m.id}')">
+                <div class="m-name">${m.name}</div>
+                <div class="m-desc">${m.desc}</div>
+            </div>`).join('');
+    }
+    function pickModel(mid) {
+        pickedModel = mid;
+        renderModelPicker();
+    }
+
+    function deleteObject(id) {
+        if (confirm(`确定要删除【${allObjects[id].name}】的所有数据吗？不可恢复！`)) {
+            delete allObjects[id];
+            saveData();
+            renderList();
+        }
+    }
+
+    // --- 页面2：详情页逻辑 ---
+    function openObject(id) {
+        currentObjId = id;
+        const obj = allObjects[id];
+        zones = getZones(obj);
+        updateDetailTitle();
+        document.getElementById('page-list').style.display = 'none';
+        document.getElementById('page-detail').style.display = 'block';
+        document.getElementById('global-keyboard').style.display = 'block';
+
+        buildJumpOrder();
+        renderTable();
+        updateKeyPos();
+    }
+
+    // 详情页标题：名字 + 机型 + 分组，点击可改
+    function updateDetailTitle() {
+        const obj = allObjects[currentObjId];
+        const el = document.getElementById('detail-title');
+        if (!obj) { el.innerText = ''; return; }
+        const g = objGroupName(obj);
+        const sub = g ? `${getModel(obj).name} · ${g}` : getModel(obj).name;
+        el.innerHTML = `<span class="t-name">${esc(obj.name)}</span><span class="t-sub">${esc(sub)}</span><span class="t-edit">✎</span>`;
+        el.title = '点击修改名称 / 分组';
+    }
+
+    function backToList() {
+        currentObjId = null;
+        document.getElementById('page-detail').style.display = 'none';
+        document.getElementById('global-keyboard').style.display = 'none';
+        document.getElementById('page-list').style.display = 'block';
+        syncStickyTop();
+        document.querySelectorAll('.cell.active').forEach(el => el.classList.remove('active'));
+        currentActiveId = null;
+        activeDay = null;
+    }
+
+    function buildJumpOrder() {
+        jumpOrder = [];
+        // 1. 所有车位的【回流】 (1-9)
+        zones.forEach(zone => {
+            for(let i=1; i<=9; i++) jumpOrder.push(`${zone.id}-hl-${i}`);
+        });
+        // 2. 所有车位的【主控】 (1-9)
+        zones.forEach(zone => {
+            for(let i=1; i<=9; i++) jumpOrder.push(`${zone.id}-zk-${i}`);
+        });
+    }
+
+    // 建议下一天：上一天的天数 +1，小时保持不变
+    function suggestNextDay() {
+        const records = allObjects[currentObjId].records || {};
+        const days = sortDays(records);
+        if (!days.length) return ['', ''];
+        const last = days[days.length - 1];
+        const m = DAY_RE.exec(last);
+        if (m) return [String(parseInt(m[1], 10) + 1), m[2]];
+        return ['', ''];
+    }
+
+    function addNewDay() {
+        const [d, h] = suggestNextDay();
+        document.getElementById('day-modal-title').innerText = "添加新的一天";
+        document.getElementById('day-modal-hint').innerText = "天 0-99，小时 0-23" + (d !== '' ? "（已按上一天预填）" : "");
+        openDayModal(d, h, (key) => {
+            let records = allObjects[currentObjId].records;
+            if (records[key]) { toast("这天已存在！"); return; }
+            records[key] = {};
+            saveData();
+            renderTable();
+            setTimeout(() => {
+                const rows = document.querySelectorAll('tbody tr');
+                if (rows.length > 0) rows[rows.length - 1].scrollIntoView({block: 'end'});
+            }, 100);
+        });
+    }
+
+    function openDayModal(d, h, cb) {
+        document.getElementById('day-input-d').value = (d === undefined || d === null) ? '' : d;
+        document.getElementById('day-input-h').value = (h === undefined || h === null) ? '' : h;
+        document.getElementById('dayModal').style.display = 'flex';
+        dayModalAction = cb;
+        setTimeout(() => document.getElementById('day-input-d').focus(), 50);
+    }
+    function closeDayModal() {
+        document.getElementById('dayModal').style.display = 'none';
+        dayModalAction = null;
+    }
+    function confirmDayModal() {
+        let dRaw = document.getElementById('day-input-d').value.trim();
+        let hRaw = document.getElementById('day-input-h').value.trim();
+        if (dRaw === '') dRaw = '0';
+        if (hRaw === '') hRaw = '0';
+        const d = parseInt(dRaw, 10), h = parseInt(hRaw, 10);
+        if (!Number.isInteger(d) || d < 0 || d > 99) { toast("天数请填 0-99 的整数"); return; }
+        if (!Number.isInteger(h) || h < 0 || h > 23) { toast("小时请填 0-23 的整数"); return; }
+        const key = `${d}天${h}小时`;
+        if (dayModalAction) dayModalAction(key);
+        closeDayModal();
+    }
+
+    function renderTable() {
+        const thead = document.getElementById('tableHead');
+        const tbody = document.getElementById('tableBody');
+        const records = allObjects[currentObjId].records || {};
+        const colCount = 2 + zones.length * 3;
+        // 车位少的时候表格不用撑那么宽
+        document.querySelector('#page-detail table').style.minWidth = (110 + zones.length * 100) + 'px';
+
+        // 表头
+        let headHTML = `<tr>
+            <th class="col-day" colspan="2">天数/时间</th>`;
+        zones.forEach((zone, idx) => {
+            let thickClass = idx > 0 ? 'thick-left' : '';
+            headHTML += `<th colspan="3" class="${zone.color} ${thickClass}">${zone.name}</th>`;
+        });
+        headHTML += `</tr>`;
+        thead.innerHTML = headHTML;
+
+        // 表体
+        tbody.innerHTML = '';
+        const sortedDays = sortDays(records);
+
+        if (sortedDays.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="${colCount}" class="empty-row">还没有记录，点「+ 添加天数」开始<span class="empty-sub">想改哪个格子的数，点它重输即可覆盖</span></td></tr>`;
+            return;
+        }
+
+        sortedDays.forEach((day) => {
+            for (let row = 0; row < 6; row++) {
+                let tr = document.createElement('tr');
+
+                // 每天第6行底部分界线
+                if (row === 5) tr.classList.add('line-day');
+                // 回流和主控之间分界线
+                if (row === 2) tr.classList.add('line-hl-zk');
+
+                let isHL = row < 3;
+                let typeId = isHL ? 'hl' : 'zk';
+                let typeName = isHL ? '回流' : '主控';
+
+                // 左侧单元格合并
+                if (row === 0) {
+                    tr.innerHTML += `<td class="col-day" rowspan="6" style="font-size:13px; cursor:pointer;" onclick="editDayName('${esc(day)}')">${esc(day)}</td>`;
+                }
+                if (row === 0 || row === 3) {
+                    tr.innerHTML += `<td class="col-type ${isHL ? 'type-hl' : 'type-zk'}" rowspan="3">${typeName}</td>`;
+                }
+
+                // 渲染数据格
+                zones.forEach((zone, zIdx) => {
+                    for (let col = 1; col <= 3; col++) {
+                        let pointIndex = (row % 3) * 3 + col;
+                        let pointId = `${zone.id}-${typeId}-${pointIndex}`;
+                        let val = (records[day] && records[day][pointId]) || '';
+
+                        let thickClass = (col === 1 && zIdx > 0) ? 'thick-left' : '';
+
+                        tr.innerHTML += `<td class="${zone.color} ${thickClass}">
+                            <div class="cell ${val ? 'filled' : ''}" id="cell-${day}-${pointId}" data-day="${esc(day)}" data-point="${pointId}" onclick="selectPoint('${esc(day)}', '${pointId}')">${esc(val)}</div>
+                        </td>`;
+                    }
+                });
+                tbody.appendChild(tr);
+            }
+        });
+    }
+
+    function editDayName(day) {
+        const m = DAY_RE.exec(day);
+        document.getElementById('day-modal-title').innerText = "修改时间标签";
+        document.getElementById('day-modal-hint').innerText = "天 0-99，小时 0-23";
+        openDayModal(m ? m[1] : '', m ? m[2] : '', (key) => {
+            if (key === day) return;
+            let records = allObjects[currentObjId].records;
+            if (records[key]) { toast("该时间已存在！"); return; }
+            records[key] = records[day];
+            delete records[day];
+            // 按新顺序重排
+            let newRecords = {};
+            sortDays(records).forEach(k => { newRecords[k] = records[k]; });
+            allObjects[currentObjId].records = newRecords;
+            saveData();
+            renderTable();
+        });
+    }
+
+    // --- 交互逻辑（高亮与盲打） ---
+    function pointLabel(day, pointId) {
+        const parts = String(pointId).split('-');
+        if (parts.length < 3) return day || '';
+        const zone = zones.find(z => z.id === parts[0]);
+        const typeName = parts[1] === 'hl' ? '回流' : '主控';
+        return `${day} · ${zone ? zone.name : parts[0]} · ${typeName} · 第${parts[2]}点`;
+    }
+
+    function updateKeyPos() {
+        const el = document.getElementById('key-pos');
+        const cell = currentActiveId ? document.getElementById(currentActiveId) : null;
+        if (!cell) { el.innerText = '未选中格子（点格子开始）'; return; }
+        el.innerText = pointLabel(cell.getAttribute('data-day'), cell.getAttribute('data-point'));
+    }
+
+    function selectPoint(day, pointId) {
+        document.querySelectorAll('.cell.active').forEach(el => el.classList.remove('active'));
+        currentActiveId = `cell-${day}-${pointId}`;
+        activeDay = day;
+        let el = document.getElementById(currentActiveId);
+        if (el) {
+            el.classList.add('active');
+            el.scrollIntoView({block: 'nearest', inline: 'center'});
+        }
+        updateKeyPos();
+    }
+
+    function clearCell() {
+        if (!currentActiveId) { toast("请先点一个格子"); return; }
+        const el = document.getElementById(currentActiveId);
+        const day = el.getAttribute('data-day');
+        const pointId = el.getAttribute('data-point');
+        el.innerText = '';
+        el.classList.remove('filled');
+        if (allObjects[currentObjId].records[day]) {
+            delete allObjects[currentObjId].records[day][pointId];
+        }
+        saveData();
+        updateKeyPos();
+    }
+
+    function remainingCount(day) {
+        const rec = (allObjects[currentObjId].records || {})[day] || {};
+        let n = 0;
+        jumpOrder.forEach(p => { if (!rec[p]) n++; });
+        return n;
+    }
+
+    function inputTemp(tempVal) {
+        if (!currentActiveId) { toast("请先点一个格子再输温度"); return; }
+
+        let el = document.getElementById(currentActiveId);
+        let pointId = el.getAttribute('data-point');
+        let day = el.getAttribute('data-day');
+
+        el.innerText = tempVal;
+        el.classList.add('filled');
+        el.classList.remove('active');
+
+        allObjects[currentObjId].records[day][pointId] = tempVal;
+        saveData();
+
+        // 按 jumpOrder 顺序查找下一个
+        let currentIdx = jumpOrder.indexOf(pointId);
+        if (currentIdx !== -1 && currentIdx < jumpOrder.length - 1) {
+            let nextPointId = jumpOrder[currentIdx + 1];
+            let nextElId = `cell-${day}-${nextPointId}`;
+            let nextEl = document.getElementById(nextElId);
+
+            if (nextEl) {
+                currentActiveId = nextElId;
+                activeDay = day;
+                nextEl.classList.add('active');
+                nextEl.scrollIntoView({block: 'nearest', inline: 'center'});
+                updateKeyPos();
+            }
+        } else {
+            currentActiveId = null;
+            updateKeyPos();
+            const left = remainingCount(day);
+            if (left === 0) {
+                toast(`【${day}】全部 ${jumpOrder.length} 个点记录完毕！`);
+            } else {
+                toast(`【${day}】还有 ${left} 个点没填`);
+            }
+        }
+    }
+
+    // ================= Excel 导出（版式照「蛋温.xlsx」） =================
+    // 版式：第 1 行整表标题；之后每天一块 10 行 = 车位名行 + 回流 3 行 + 空行 + 主控 3 行 + 2 行间隔
+    // A 列放天数 / 回流 / 主控，每个车位占 3 列，车位之间留 1 列空白，全表中粗网格线
+    const XL_STYLE = { TITLE: 1, ZONE: 2, DATA: 3, TYPE: 4, TIME: 5 };
+
+    function colLetter(n) {
+        let s = '';
+        while (n > 0) {
+            const m = (n - 1) % 26;
+            s = String.fromCharCode(65 + m) + s;
+            n = Math.floor((n - 1) / 26);
+        }
+        return s;
+    }
+
+    // 单个单元格：数字写成数值（Excel 里能求和），其余写成文本
+    function xlCell(ref, style, value) {
+        const v = value == null ? '' : String(value).trim();
+        if (!v) return `<c r="${ref}" s="${style}"/>`;
+        if (/^[+-]?\d+(\.\d+)?$/.test(v)) {
+            return `<c r="${ref}" s="${style}"><v>${Number(v)}</v></c>`;
+        }
+        return `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
+    }
+
+    const XL_CT = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`;
+
+    const XL_RELS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+
+    const XL_WORKBOOK = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="蛋温记录" sheetId="1" r:id="rId1"/></sheets></workbook>`;
+
+    const XL_WORKBOOK_RELS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+
+    // 字体等线 11、细网格线 + 中灰（浅一点，不压字）、标题加粗仅下边线
+    const XL_STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><color rgb="FF000000"/><name val="等线"/><family val="2"/><charset val="134"/></font><font><b/><sz val="11"/><color rgb="FF000000"/><name val="等线"/><family val="2"/><charset val="134"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="4"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF808080"/></left><right style="thin"><color rgb="FF808080"/></right><top style="thin"><color rgb="FF808080"/></top><bottom style="thin"><color rgb="FF808080"/></bottom><diagonal/></border><border><left/><right style="thin"><color rgb="FF808080"/></right><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FF808080"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="3" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="2" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="常规" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+
+    function buildSheetXml(obj) {
+        const zs = getZones(obj);
+        const records = obj.records || {};
+        const days = sortDays(records);
+        if (!days.length) days.push('');
+        const lastCol = 2 + (zs.length - 1) * 4 + 2;
+        const lastLetter = colLetter(lastCol);
+        const merges = [];
+        const rows = [];
+        const pushRow = (r, ht, cells) => rows.push(`<row r="${r}" ht="${ht}" customHeight="1">${cells}</row>`);
+
+        const now = new Date();
+        const title = `${obj.name}蛋温全流程记录（${String(now.getFullYear()).slice(-2)}/${now.getMonth() + 1}/${now.getDate()}制表）`;
+        let head = xlCell('B1', XL_STYLE.TITLE, title);
+        for (let c = 3; c <= lastCol; c++) head += xlCell(colLetter(c) + '1', XL_STYLE.TITLE, '');
+        pushRow(1, 14.4, head);
+        merges.push(`B1:${lastLetter}1`);
+
+        let r = 2;
+        days.forEach(day => {
+            const rec = records[day] || {};
+
+            // 车位名行（每车位 3 列合并，车位之间 1 列空白）
+            let line = xlCell('A' + r, XL_STYLE.TIME, day);
+            zs.forEach((z, i) => {
+                const start = 2 + i * 4;
+                for (let k = 0; k < 3; k++) line += xlCell(colLetter(start + k) + r, XL_STYLE.ZONE, k === 0 ? z.name : '');
+                if (i < zs.length - 1) line += xlCell(colLetter(start + 3) + r, XL_STYLE.ZONE, '');
+                merges.push(`${colLetter(start)}${r}:${colLetter(start + 2)}${r}`);
+            });
+            pushRow(r, 19.2, line);
+
+            // 回流 3 行（r+1 起）、主控 3 行（r+5 起），A 列各纵向合并
+            [[1, '回流', 'hl'], [5, '主控', 'zk']].forEach(([off, label, typeId]) => {
+                for (let k = 0; k < 3; k++) {
+                    const rr = r + off + k;
+                    let cells = xlCell('A' + rr, XL_STYLE.TYPE, k === 0 ? label : '');
+                    zs.forEach((z, i) => {
+                        const start = 2 + i * 4;
+                        for (let col = 0; col < 3; col++) {
+                            const pid = `${z.id}-${typeId}-${k * 3 + col + 1}`;
+                            cells += xlCell(colLetter(start + col) + rr, XL_STYLE.DATA, rec[pid] || '');
+                        }
+                        if (i < zs.length - 1) cells += xlCell(colLetter(start + 3) + rr, XL_STYLE.DATA, '');
+                    });
+                    pushRow(rr, 14.4, cells);
+                }
+                merges.push(`A${r + off}:A${r + off + 2}`);
+            });
+
+            // 回流与主控之间的空行，保留网格方便打印后手填
+            let blank = xlCell('A' + (r + 4), XL_STYLE.TIME, '');
+            zs.forEach((z, i) => {
+                const start = 2 + i * 4;
+                for (let k = 0; k < 3; k++) blank += xlCell(colLetter(start + k) + (r + 4), XL_STYLE.DATA, '');
+                if (i < zs.length - 1) blank += xlCell(colLetter(start + 3) + (r + 4), XL_STYLE.DATA, '');
+            });
+            pushRow(r + 4, 14.4, blank);
+
+            r += 9; // 块后只留 1 行空白
+        });
+
+        // 车位之间的分隔列窄一点，起到区分作用就行（逐列声明，避免区间重叠歧义）
+        let colDefs = `<col min="1" max="1" width="10.5546875" customWidth="1"/><col min="2" max="2" width="8.88671875" customWidth="1"/>`;
+        for (let c = 3; c <= lastCol; c++) {
+            const w = ((c - 2) % 4 === 3) ? 3.2 : 8.43;
+            colDefs += `<col min="${c}" max="${c}" width="${w}" customWidth="1"/>`;
+        }
+
+        return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:${lastLetter}${r - 1}"/><sheetViews><sheetView tabSelected="1" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="14.4" defaultColWidth="8.43"/><cols>${colDefs}</cols><sheetData>${rows.join('')}</sheetData><mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells><pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>`;
+    }
+
+    // ---- 极简 ZIP 打包（store 模式，不压缩，Excel 完全兼容）----
+    const CRC_TABLE = (() => {
+        const t = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+            let c = i;
+            for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+            t[i] = c >>> 0;
+        }
+        return t;
+    })();
+    function crc32(u8) {
+        let c = 0xFFFFFFFF;
+        for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+        return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+    function buildZip(files, mime) {
+        const enc = new TextEncoder();
+        const now = new Date();
+        const dosTime = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)) & 0xFFFF;
+        const dosDate = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
+        const locals = [], centrals = [];
+        let offset = 0;
+        files.forEach(f => {
+            const name = enc.encode(f.name);
+            const data = typeof f.data === 'string' ? enc.encode(f.data) : f.data;
+            const crc = crc32(data);
+            const lh = new Uint8Array(30 + name.length);
+            const ld = new DataView(lh.buffer);
+            ld.setUint32(0, 0x04034b50, true);
+            ld.setUint16(4, 20, true);
+            ld.setUint16(6, 0x0800, true); // UTF-8 文件名
+            ld.setUint16(8, 0, true);      // store
+            ld.setUint16(10, dosTime, true);
+            ld.setUint16(12, dosDate, true);
+            ld.setUint32(14, crc, true);
+            ld.setUint32(18, data.length, true);
+            ld.setUint32(22, data.length, true);
+            ld.setUint16(26, name.length, true);
+            ld.setUint16(28, 0, true);
+            lh.set(name, 30);
+            locals.push(lh, data);
+
+            const cd = new Uint8Array(46 + name.length);
+            const cv = new DataView(cd.buffer);
+            cv.setUint32(0, 0x02014b50, true);
+            cv.setUint16(4, 20, true);
+            cv.setUint16(6, 20, true);
+            cv.setUint16(8, 0x0800, true);
+            cv.setUint16(10, 0, true);
+            cv.setUint16(12, dosTime, true);
+            cv.setUint16(14, dosDate, true);
+            cv.setUint32(16, crc, true);
+            cv.setUint32(20, data.length, true);
+            cv.setUint32(24, data.length, true);
+            cv.setUint16(28, name.length, true);
+            cv.setUint32(42, offset, true);
+            cd.set(name, 46);
+            centrals.push(cd);
+
+            offset += lh.length + data.length;
+        });
+        const cdSize = centrals.reduce((s, c) => s + c.length, 0);
+        const eocd = new Uint8Array(22);
+        const ev = new DataView(eocd.buffer);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(8, files.length, true);
+        ev.setUint16(10, files.length, true);
+        ev.setUint32(12, cdSize, true);
+        ev.setUint32(16, offset, true);
+        return new Blob([...locals, ...centrals, eocd], mime ? { type: mime } : undefined);
+    }
+
+    const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+    function buildXlsxBytes(obj) {
+        return buildZip([
+            { name: '[Content_Types].xml', data: XL_CT },
+            { name: '_rels/.rels', data: XL_RELS },
+            { name: 'xl/workbook.xml', data: XL_WORKBOOK },
+            { name: 'xl/_rels/workbook.xml.rels', data: XL_WORKBOOK_RELS },
+            { name: 'xl/styles.xml', data: XL_STYLES },
+            { name: 'xl/worksheets/sheet1.xml', data: buildSheetXml(obj) }
+        ], XLSX_MIME);
+    }
+
+    // ---- 统一的文件下载 ----
+    // 手机上导出 xlsx 却存成 .txt，通常是这几个原因，逐个处理：
+    //   1) Blob 不写 MIME，安卓按纯文本处理 → 加了 XLSX_MIME
+    //   2) <a> 没插进文档就 click，部分移动浏览器不触发下载 → 先挂载再点
+    //   3) 微信 / QQ 内置浏览器直接屏蔽文件下载 → 明确提示换浏览器
+    function isInAppBrowser() {
+        const ua = navigator.userAgent || '';
+        return /MicroMessenger|QQ\/\d|Weibo|AlipayClient|DingTalk/i.test(ua);
+    }
+
+    function isMobileUA() {
+        return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+    }
+
+    function downloadFile(blob, filename, okMsg) {
+        if (isInAppBrowser()) {
+            toast('微信/QQ 里不能下载文件，请点右上角「···」用浏览器打开后再导出', 5200);
+            return false;
+        }
+        let url = '';
+        try {
+            url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.rel = 'noopener';
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            if (okMsg) toast(okMsg);
+            return true;
+        } catch (e) {
+            toast('导出失败：' + (e && e.message ? e.message : '浏览器不支持'), 3200);
+            return false;
+        } finally {
+            // 手机上写盘慢，释放时间放宽到 8 秒
+            if (url) setTimeout(() => URL.revokeObjectURL(url), 8000);
+        }
+    }
+
+    function exportExcel() {
+        const obj = allObjects[currentObjId];
+        if (!obj) return;
+        try {
+            const blob = buildXlsxBytes(obj);
+            const safeName = String(obj.name).replace(/[\\/:*?"<>|]/g, '_') || '蛋温记录';
+            // 提示里带上天数，导出后一眼能确认有没有漏天
+            const dayCount = sortDays(obj.records || {}).length;
+            const okMsg = isMobileUA()
+                ? `已导出 ${dayCount} 天数据，请在手机「文件」或「下载」里找`
+                : `已导出 ${dayCount} 天数据，可直接打印或存档`;
+            downloadFile(blob, `${safeName}_蛋温记录.xlsx`, okMsg);
+        } catch (e) {
+            toast('导出失败：' + (e && e.message ? e.message : '浏览器不支持'), 3200);
+        }
+    }
+
+    // ================= Excel / CSV 导入（认这张表的版式） =================
+    function decodeXml(s) {
+        return String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+            .replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, d) => String.fromCharCode(+d))
+            .replace(/&amp;/g, '&');
+    }
+
+    // 解 zip：读中央目录，支持 store / deflate
+    function readZipEntries(buf) {
+        const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+        let eocd = -1;
+        for (let i = buf.length - 22; i >= 0 && i >= buf.length - 66000; i--) {
+            if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+        }
+        if (eocd < 0) throw new Error('不是有效的 Excel 文件');
+        const count = dv.getUint16(eocd + 10, true);
+        let off = dv.getUint32(eocd + 16, true);
+        const entries = {};
+        const dec = new TextDecoder();
+        for (let i = 0; i < count; i++) {
+            if (off + 46 > buf.length || dv.getUint32(off, true) !== 0x02014b50) break;
+            const method = dv.getUint16(off + 10, true);
+            const compSize = dv.getUint32(off + 20, true);
+            const nameLen = dv.getUint16(off + 28, true);
+            const extraLen = dv.getUint16(off + 30, true);
+            const commentLen = dv.getUint16(off + 32, true);
+            const localOff = dv.getUint32(off + 42, true);
+            const name = dec.decode(buf.subarray(off + 46, off + 46 + nameLen));
+            const lNameLen = dv.getUint16(localOff + 26, true);
+            const lExtraLen = dv.getUint16(localOff + 28, true);
+            const start = localOff + 30 + lNameLen + lExtraLen;
+            entries[name] = { method, data: buf.subarray(start, start + compSize) };
+            off += 46 + nameLen + extraLen + commentLen;
+        }
+        return entries;
+    }
+
+    async function entryText(entry) {
+        if (entry.method === 0) return new TextDecoder().decode(entry.data);
+        if (typeof DecompressionStream === 'undefined') {
+            throw new Error('这台设备的浏览器读不了 Excel，请在 WPS/Excel 里「另存为 CSV」再导入');
+        }
+        const stream = new Blob([entry.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+        return new TextDecoder().decode(await new Response(stream).arrayBuffer());
+    }
+
+    // CSV → 与 xlsx 同构的单元格表
+    function csvToCells(text) {
+        const rows = [];
+        let row = [], field = '', inQ = false;
+        for (let i = 0; i < text.length; i++) {
+            const ch = text[i];
+            if (inQ) {
+                if (ch === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else inQ = false; }
+                else field += ch;
+            } else if (ch === '"') inQ = true;
+            else if (ch === ',') { row.push(field); field = ''; }
+            else if (ch === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+            else if (ch !== '\r') field += ch;
+        }
+        if (field !== '' || row.length) { row.push(field); rows.push(row); }
+        const cells = {};
+        rows.forEach((r, ri) => r.forEach((v, ci) => {
+            if (v != null && String(v).trim() !== '') cells[colLetter(ci + 1) + (ri + 1)] = String(v).trim();
+        }));
+        return cells;
+    }
+
+    // 从 sheet xml 抽单元格（数值 + 共享字符串 + 内联字符串）
+    function parseSheetCells(xml, shared) {
+        const cells = {};
+        const re = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
+        let m;
+        while ((m = re.exec(xml))) {
+            const attrs = m[1] || '', inner = m[2] || '';
+            const ref = (attrs.match(/r="([A-Z]+\d+)"/) || [])[1];
+            if (!ref) continue;
+            const t = (attrs.match(/t="([^"]+)"/) || [])[1];
+            let val = '';
+            if (t === 'inlineStr') {
+                const mm = inner.match(/<t[^>]*>([\s\S]*?)<\/t>/);
+                val = mm ? decodeXml(mm[1]) : '';
+            } else {
+                const v = (inner.match(/<v>([\s\S]*?)<\/v>/) || [])[1];
+                if (v != null) val = t === 's' ? (shared[parseInt(v, 10)] || '') : decodeXml(v);
+            }
+            if (String(val).trim() !== '') cells[ref] = String(val).trim();
+        }
+        return cells;
+    }
+
+    // 按「A 列有天/小时 → 找回流/主控 → 每组 3 行 × 每车位 3 列」还原数据
+    function cellsToRecords(cells) {
+        const out = {};
+        const rowNums = [...new Set(Object.keys(cells).map(k => parseInt(k.replace(/[A-Z]+/, ''), 10)))]
+            .filter(n => n > 0).sort((a, b) => a - b);
+        const dayRows = [];
+        rowNums.forEach(r => {
+            const a = cells['A' + r];
+            if (!a) return;
+            const mm = /^(\d+)\s*天\s*(\d+)\s*小时$/.exec(a);
+            if (mm) dayRows.push({ row: r, key: `${parseInt(mm[1], 10)}天${parseInt(mm[2], 10)}小时` });
+        });
+        dayRows.forEach((d, i) => {
+            const end = i + 1 < dayRows.length ? dayRows[i + 1].row : d.row + 12;
+            const rec = {};
+            [['回流', 'hl'], ['主控', 'zk']].forEach(([label, typeId]) => {
+                let gr = -1;
+                for (let r = d.row; r < end; r++) {
+                    if (cells['A' + r] === label) { gr = r; break; }
+                }
+                if (gr < 0) return;
+                for (let k = 0; k < 3; k++) {
+                    zones.forEach((z, zi) => {
+                        const start = 2 + zi * 4;
+                        for (let c = 0; c < 3; c++) {
+                            const v = cells[colLetter(start + c) + (gr + k)];
+                            if (v != null) rec[`${z.id}-${typeId}-${k * 3 + c + 1}`] = v;
+                        }
+                    });
+                }
+            });
+            if (Object.keys(rec).length) out[d.key] = rec;
+        });
+        return out;
+    }
+
+    async function importSheet(input) {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        try {
+            let cells;
+            if (/\.csv$/i.test(file.name)) {
+                cells = csvToCells(new TextDecoder('utf-8').decode(await file.arrayBuffer()).replace(/^\uFEFF/, ''));
+            } else {
+                const entries = readZipEntries(new Uint8Array(await file.arrayBuffer()));
+                const sheetKey = Object.keys(entries).find(k => /^xl\/worksheets\/.*\.xml$/i.test(k));
+                if (!sheetKey) throw new Error('这个文件里没找到表格，确认是「蛋温记录」导出的 Excel');
+                let shared = [];
+                if (entries['xl/sharedStrings.xml']) {
+                    const sx = await entryText(entries['xl/sharedStrings.xml']);
+                    shared = [...sx.matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m =>
+                        [...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(t => decodeXml(t[1])).join(''));
+                }
+                cells = parseSheetCells(await entryText(entries[sheetKey]), shared);
+            }
+
+            const parsed = cellsToRecords(cells);
+            const days = Object.keys(parsed);
+            if (!days.length) { toast('没读到温度数据，确认是这套表导出的文件'); return; }
+            const pts = days.reduce((s, d) => s + Object.keys(parsed[d]).length, 0);
+            if (!confirm(`读到 ${days.length} 天、${pts} 个点位，同名时间会被覆盖，继续导入吗？`)) return;
+
+            const obj = allObjects[currentObjId];
+            days.forEach(d => {
+                if (!obj.records[d]) obj.records[d] = {};
+                Object.keys(parsed[d]).forEach(p => { obj.records[d][p] = parsed[d][p]; });
+            });
+            const sorted = {};
+            sortDays(obj.records).forEach(k => { sorted[k] = obj.records[k]; });
+            obj.records = sorted;
+            saveData();
+            renderTable();
+            toast(`已导入 ${days.length} 天 / ${pts} 个点位`);
+        } catch (e) {
+            toast(e && e.message ? e.message : '导入失败，文件格式不对');
+        } finally {
+            input.value = '';
+        }
+    }
+
+    // 备份：把所有对象导出成 JSON
+    function exportBackup() {
+        if (Object.keys(allObjects).length === 0) { toast("还没有数据可备份"); return; }
+        const d = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        const stamp = `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`;
+        const blob = new Blob([JSON.stringify(allObjects, null, 2)], { type: 'application/json' });
+        downloadFile(blob, `蛋温备份_${stamp}.json`, "备份文件已下载");
+    }
+
+    // 恢复：按 id 合并导入，同 id 会被覆盖
+    function importBackup(input) {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = e => {
+            let data = null;
+            try { data = JSON.parse(e.target.result); } catch (err) { data = null; }
+
+            if (!data || typeof data !== 'object' || Array.isArray(data)) {
+                toast("文件格式不对，恢复失败");
+                input.value = '';
+                return;
+            }
+            const keys = Object.keys(data);
+            if (!keys.length) { toast("文件里没有数据"); input.value = ''; return; }
+
+            // 先全量校验再动手：只要有一条不完整就整包拒绝，
+            // 不能写一半再报错，否则本地原有数据会被污染的条目覆盖掉
+            const bad = keys.filter(k => !isUsableObject(data[k]));
+            if (bad.length) {
+                toast(`有 ${bad.length} 条数据不完整，为安全起见未导入`, 3600);
+                input.value = '';
+                return;
+            }
+
+            if (!confirm(`将导入/覆盖 ${keys.length} 个测量对象，确定继续吗？`)) {
+                input.value = '';
+                return;
+            }
+
+            // 写入前留快照，渲染出错能整体还原
+            const snapshot = allObjects;
+            try {
+                const next = Object.assign({}, snapshot);
+                keys.forEach(k => { next[k] = sanitizeObject(data[k], k); });
+                allObjects = next;
+                saveData();
+                if (currentObjId && !allObjects[currentObjId]) currentObjId = null;
+                renderList();
+                toast(`已恢复 ${keys.length} 个测量对象`);
+            } catch (err) {
+                allObjects = snapshot;
+                saveData();
+                renderList();
+                toast("恢复失败，已还原原有数据", 3600);
+            } finally {
+                input.value = '';
+            }
+        };
+        reader.onerror = () => { toast("文件读不出来，换一个试试", 3200); input.value = ''; };
+        reader.readAsText(file);
+    }
+
+    function saveData() {
+        localStorage.setItem(STORE_KEY, JSON.stringify(allObjects));
+    }
+
+    // 弹窗控制
+    function closeModal() {
+        document.getElementById('inputModal').style.display = 'none';
+        editingId = null;
+        clearModalError();
+    }
+
+    function showModalError(msg) {
+        const box = document.getElementById('modal-error');
+        box.innerText = msg;
+        box.classList.add('show');
+        const input = document.getElementById('modal-input');
+        input.classList.add('invalid');
+        input.focus();
+        input.select();
+    }
+
+    function clearModalError() {
+        document.getElementById('modal-error').classList.remove('show');
+        document.getElementById('modal-error').innerText = '';
+        document.getElementById('modal-input').classList.remove('invalid');
+    }
+
+    // 同组内是否已有同名机器（跨组允许重名，例如两个车间都有「1号机」）
+    function nameTakenInGroup(name, group, exceptId) {
+        return Object.values(allObjects).some(o =>
+            o.id !== exceptId &&
+            String(o.name).trim() === name &&
+            objGroupName(o) === group
+        );
+    }
+
+    function confirmModal() {
+        const val = document.getElementById('modal-input').value.trim();
+        const group = document.getElementById('modal-group').value.trim();
+        const id = editingId;
+
+        // 名称为空：留在弹窗里提示，不关闭、不保存
+        if (!val) {
+            showModalError('请输入待测机器名称，例如「3号巷道机」，方便后期查找和区分导出的文件。');
+            return;
+        }
+        if (nameTakenInGroup(val, group, id)) {
+            showModalError(`「${group || '未分组'}」里已经有同名机器，换个名字区分一下。`);
+            return;
+        }
+
+        if (id) {
+            // 只改名称和分组，机型锁定不动
+            const oldGroup = objGroupName(allObjects[id]);
+            allObjects[id].name = val;
+            allObjects[id].group = group;
+            // 改到别的分组后，若正筛选着原分组会自动看不到它，退回「全部」
+            if (oldGroup !== group) groupFilter = ALL_GROUP;
+            if (currentObjId === id) updateDetailTitle();
+        } else {
+            // 加随机后缀：同一毫秒内连续新建也不会撞 id
+            let newId;
+            do {
+                newId = 'obj_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+            } while (allObjects[newId]);
+            allObjects[newId] = {
+                id: newId,
+                name: val,
+                group: group, // 空字符串表示未分组
+                model: pickedModel,
+                createTime: Date.now(),
+                records: {} // 数据按天存在这里
+            };
+            toast(group ? `已新建「${val}」，归入「${group}」` : `已新建「${val}」`);
+            groupFilter = ALL_GROUP; // 新建后回到「全部」，保证一眼能看到刚建的这台
+        }
+        saveData();
+        closeModal();
+        renderList();
+    }
+
+    // 启动
+    init();
+</script>
+</body>
+</html>

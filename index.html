@@ -1,1 +1,21 @@
-<!doctype html><title>Redirecting to: /zh/</title><meta http-equiv="refresh" content="0;url=/zh/"><meta name="robots" content="noindex"><link rel="canonical" href="https://z.10704002.xyz/zh/"><body>	<a href="/zh/">Redirecting from <code>/</code> to <code>/zh/</code></a></body>
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, follow"><title>Z 孵化笔记</title><script>
+      (function () {
+        var SUPPORTED = ['zh', 'en', 'ru', 'ja', 'vi', 'id', 'bn'];
+        var FALLBACK = 'en';
+        var list =
+          navigator.languages && navigator.languages.length
+            ? navigator.languages
+            : [navigator.language || navigator.userLanguage || ''];
+        var target = '';
+        for (var i = 0; i < list.length; i++) {
+          var code = String(list[i] || '').toLowerCase().split('-')[0];
+          if (code === 'in') code = 'id';
+          if (SUPPORTED.indexOf(code) >= 0) {
+            target = code;
+            break;
+          }
+        }
+        if (!target) target = FALLBACK;
+        location.replace('/' + target + '/');
+      })();
+    </script><noscript><meta http-equiv="refresh" content="0; url=/zh/"></noscript><script type="module" src="/_astro/page.B3sWyS9n.js"></script></head><body><a href="/zh/">进入</a></body></html>
