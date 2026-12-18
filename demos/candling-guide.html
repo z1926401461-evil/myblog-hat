@@ -130,7 +130,7 @@
 
 <script>
 const B2='https://b2.10704002.xyz/documents/candling/anatomy/';
-const IMG_CREDIT='图片来源：Hincubate（hincubate.com），版权归原作者所有';
+const IMG_CREDIT='素材来源于网络:Hincubate《Chicken Embryonic Development》(原站 hincubate.com 已失效),版权归原作者所有;仅用于孵化学习交流,如涉侵权请联系本站删除';
 const TXT_CREDIT='文字俗称与观察记录来源：本站「照蛋观察实拍图」出差报告';
 // 完整 1–21 天，按发育阶段分组（来自报告一手观察记录）
 const STAGES=[
@@ -146,7 +146,7 @@ const STAGES=[
       ['第6天','<b>双珠</b>','头部与躯干呈两个小圆团；血丝增多、眼点更黑。'],
       ['第7天','<b>沉</b>','胚沉入羊水中不易看清，半个蛋面布满血管（此日抽照计算受精率）。']
     ],
-    anat:[1,10]
+    anat:[1,7]
   },
   {
     tag:'中期 · 第 8–14 天', cls:'s2',
@@ -160,7 +160,7 @@ const STAGES=[
       ['第13天','<b>小白果</b>','小头发亮区域随胚龄增大而逐渐减少。'],
       ['第14天','<b>大白果</b>','小头难照透、亮区少于1/5；常改从气室侧照，亮区约1/2。']
     ],
-    anat:[11,24]
+    anat:[8,14]
   },
   {
     tag:'后期 · 第 15–21 天', cls:'s3',
@@ -172,15 +172,15 @@ const STAGES=[
       ['第18天','<b>斜口</b>','气室显著增大且倾斜；此后落盘入出雏机，不便再照。'],
       ['第19–21天','闪毛 · 啄壳 · 出雏','气室见翅膀、喙、颈部黑影闪动；随后啄壳、大批出雏。']
     ],
-    anat:[25,37]
+    anat:[15,21]
   }
 ];
 
 function anatImgs(a,b){
-  let h='<div class="subhead">鸡胚解剖形态图（点击放大）</div><div class="anat">';
+  let h='<div class="subhead">鸡胚解剖形态图（第 '+a+'–'+b+' 天，点击放大）</div><div class="anat">';
   for(let i=a;i<=b;i++){
-    const fn='day-'+String(i).padStart(2,'0')+'.png?v=2';
-    h+=`<div class="anat-item"><img src="${B2}${fn}" alt="鸡胚解剖形态 ${i}" data-cap="鸡胚解剖形态 ${i}｜${IMG_CREDIT}"><div class="anat-cap">${i}</div></div>`;
+    const fn='day-'+String(i).padStart(2,'0')+'.png?v=3';
+    h+=`<div class="anat-item"><img src="${B2}${fn}" alt="鸡胚解剖形态 第${i}天" data-cap="鸡胚解剖形态 第${i}天｜${IMG_CREDIT}"><div class="anat-cap">第${i}天</div></div>`;
   }
   return h+'</div><div class="credit">'+IMG_CREDIT+'</div>';
 }
