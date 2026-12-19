@@ -1211,6 +1211,21 @@ box(BODY_L-.5,.3,7.5,M.inner,0,1.0,0,bodyGrp);   // 走廊地面
 box(.8,3,BODY_W,M.shell,-BODY_L/2,BODY_H-1.5,0,bodyGrp);
 box(.8,BODY_H-3,3,M.shell,-BODY_L/2,(BODY_H-3)/2,-BODY_W/2+1.5,bodyGrp);
 box(.8,BODY_H-3,3,M.shell,-BODY_L/2,(BODY_H-3)/2,BODY_W/2-1.5,bodyGrp);
+
+/* 外壳接缝与收边，保留透视展示 */
+const trimMat=new THREE.MeshStandardMaterial({color:0x8d969c,metalness:.65,roughness:.42});
+const sealMat=new THREE.MeshStandardMaterial({color:0x59636b,metalness:.2,roughness:.7});
+for(const side of [-1,1]){
+  const z=side*(BODY_W/2+.42);
+  for(let x=-BODY_L/2+9.4;x<BODY_L/2-1;x+=9.4){
+    box(.12,BODY_H-.8,.15,sealMat,x,BODY_H/2,z,bodyGrp);
+    box(.22,BODY_H-.8,.16,trimMat,x+.18,BODY_H/2,z,bodyGrp);
+  }
+  for(const y of [1.1,BODY_H-.55]){
+    box(BODY_L,.45,.34,trimMat,0,y,z,bodyGrp);
+  }
+}
+
 // 正负压色带：右(入口)负压蓝 / 左(出口)正压橙
 box(36,.25,BODY_W-2,M.neg,20,1.4,0,bodyGrp);
 box(50,.25,BODY_W-2,M.pos,-17,1.4,0,bodyGrp);
