@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>照蛋图谱 · 鸡胚发育透光对照</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg,#f8f3ea 0%,#eee3d2 100%);
+    color:#2f2418; min-height:100vh;
+  }
+  body{ padding:20px; }
+  .container{ max-width:1080px; margin:0 auto; }
+  h1{ font-size:22px; margin-bottom:6px; color:#2f2418; }
+  .subtitle{ color:#8d7a66; font-size:13px; margin-bottom:6px; line-height:1.6; }
+  .src{ color:#a08e74; font-size:12px; margin-bottom:20px; line-height:1.7; }
+  .src a{ color:#9a6b1f; }
+  .card{ background:#fffdfa; border-radius:14px; padding:22px; box-shadow:0 4px 20px rgba(0,0,0,.06); margin-bottom:18px; overflow:hidden; }
+  .card h2{ font-size:16px; color:#3a2c1d; margin-bottom:4px; }
+  .card .cap{ font-size:12px; color:#a08e74; margin-bottom:14px; line-height:1.6; }
+  .zoomimg{ width:100%; border-radius:10px; cursor:zoom-in; display:block; border:1px solid #e6dccb; }
+
+  .stage-tag{ display:inline-block; background:#2f2418; color:#f5b13d; padding:6px 14px; border-radius:8px;
+    font-weight:700; font-size:14px; letter-spacing:.5px; margin-bottom:10px; }
+  .stage-tag.s2{ background:linear-gradient(135deg,#f5b13d,#c26613); color:#2f2418; }
+  .stage-tag.s3{ background:#7a4a1e; }
+  .stage-desc{ font-size:12.5px; color:#8d7a66; margin-bottom:14px; line-height:1.6; }
+
+  .days{ display:grid; grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr)); gap:8px; margin-bottom:8px; }
+  .day{ background:#faf5ec; border-left:3px solid #d9a441; border-radius:8px; padding:9px 12px; font-size:12.5px; color:#5b4d3d; line-height:1.6; }
+  .day b{ color:#3a2c1d; }
+  .day .slang{ color:#b26a00; font-weight:700; }
+
+  .subhead{ font-size:13px; color:#8a6a3a; font-weight:700; margin:6px 0 10px; letter-spacing:.5px; }
+  .anat{ display:grid; grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr)); gap:10px; }
+  .anat-item{ min-width:0; }
+  .anat img{ width:100%; border-radius:8px; cursor:zoom-in; border:1px solid #e6dccb; background:#eee; display:block; aspect-ratio:227/144; object-fit:cover; }
+  .anat-cap{ font-size:11px; color:#a08e74; text-align:center; margin-top:3px; }
+
+  .credit{ font-size:11px; color:#a49680; line-height:1.6; margin-top:8px; padding-top:8px; border-top:1px dashed #e6dccb; }
+  .day .credit{ display:block; margin-top:5px; padding-top:5px; border-top:none; font-size:10.5px; color:#9c8e79; }
+  .day a{ color:#9a6b1f; word-break:break-all; font-size:11.5px; }
+  .day a:hover{ text-decoration:underline; }
+  .note{ font-size:12px; color:#8a7a64; line-height:1.7; background:#faf5ec; border-radius:10px; padding:12px 16px; }
+  .note p+p{ margin-top:8px; }
+  .note b{ color:#6b5a45; }
+
+  #lb{ display:none; position:fixed; inset:0; background:rgba(20,14,8,.94); z-index:99; align-items:center; justify-content:center; flex-direction:column; padding:20px; cursor:zoom-out; }
+  #lbimg{ max-width:96vw; max-height:78vh; border-radius:8px; box-shadow:0 10px 40px rgba(0,0,0,.5);
+    touch-action:none; cursor:zoom-in; transition:transform .15s ease; transform-origin:center center; }
+  #lb .lcap{ color:#e8dcc6; font-size:12.5px; margin-top:12px; text-align:center; line-height:1.6; max-width:92vw; }
+  #lb .lhint{ color:#b9a88c; font-size:11px; margin-top:6px; }
+
+  @media(max-width:420px){
+    body{ padding:12px; }
+    h1{ font-size:19px; }
+    .card{ padding:14px; }
+    .days{ grid-template-columns:1fr; }
+    .anat{ grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr)); gap:8px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>照蛋图谱 · 鸡胚发育透光对照</h1>
+  <div class="subtitle">照蛋（验蛋）时透过光线观察蛋内变化，判断胚胎发育是否正常。下方为逐天标准图例与解剖形态对照，完整展示第 1 天至第 21 天。</div>
+  <div class="src">
+    图片来源：Hincubate《Chicken Embryonic Development（Day 1 to Day 21）》——原站 hincubate.com 域名已过期、链接失效，此处仅作出处标注。<br>
+    想看更清晰的逐日鸡胚发育图，可延伸查阅：<a href="https://www.aces.edu/blog/topics/poultry/chicken-embryo-development/" target="_blank" rel="noopener">奥本大学合作推广系统《Chicken Embryo Development》（第 1–21 天，可点开）</a>。<br>
+    文字要点中的俗称与观察记录来自本站「照蛋观察实拍图」出差报告（2026.2.24–4.07 重庆 / 四川 / 扬州）。
+  </div>
+
+  <div class="card">
+    <h2>21 天照蛋标准图例</h2>
+    <div class="cap">逐天照蛋透光形态总览（含各阶段典型特征标注）· 点击图片放大查看</div>
+    <img class="zoomimg" src="https://b2.10704002.xyz/documents/candling/overview.webp?v=2" alt="鸡蛋孵化第1-21天照蛋图例" data-cap="鸡蛋孵化第1-21天照蛋图例｜图片来源：Hincubate（hincubate.com）">
+    <div class="credit">图片来源：Hincubate《Chicken Embryonic Development》，hincubate.com</div>
+  </div>
+
+  <div id="stages"></div>
+
+  <div class="card">
+    <h2>异常蛋识别（照蛋常见判别）</h2>
+    <div class="cap">正常发育见上图；下面几种是照蛋时需要挑出的情况。每条末尾的 [数字] 对应本页底部「权威来源」条目</div>
+    <div class="days">
+      <div class="day"><b>无精蛋（白蛋 / 未受精）</b><br>照蛋时全蛋透亮、无血管，只能看到蛋黄的影子。头照（约 4–7 天）即可检出，予以剔除 [1][4]。<span class="credit">原文：「An 'infertile' appears as a clear egg except for a slight shadow cast by the yolk.」— Mississippi State Univ. Extension [4]；「无精蛋发亮无血管网，只能看到蛋黄的影子」— 中国农科院 [1]</span></div>
+      <div class="day"><b>死胚 / 血环蛋（early dead）</b><br>胚胎周围出现血环，是死后血液从胚胎流离所致；此外气室下方出现气泡、胚胎粘壳一侧、两次照蛋间无生长，也提示死亡 [1][4]。<span class="credit">原文：「A 'dead germ' can be distinguished by the presence of a blood ring around the embryo. This is caused by the movement of blood away from the embryo after death.」— Mississippi State Univ. Extension [4]；「死精蛋呈现血线或血环，有时可见粘壳的小黑点」— 中国农科院 [1]</span></div>
+      <div class="day"><b>中期 / 后期死胚</b><br>发育迟缓或死胚：气室增大但边缘平齐、弯曲度小，蛋的小头发亮，蛋内发暗浑浊、摸之无温暖感；活胚则气室边缘弯曲倾斜、血管粗，可见胎动 [1][3]。<span class="credit">原文：「发育迟缓的胚胎，气室增大，平齐，血管明显，蛋的尖端发亮；死胚蛋气室边缘弯曲度不大或无弯曲，蛋的尖端发亮，蛋内发暗，浑浊不清，摸之无温暖感。」— 中国农科院《春季育雏照蛋的技术》[1]</span></div>
+      <div class="day"><b>散黄蛋</b><br>蛋黄膜破裂、蛋黄散开飘悬，一般看不到血管，不规则形状的蛋黄飘在蛋中线附近，不宜继续孵化 [2]。<span class="credit">原文：「散黄后，一般看不到血管，不规则形状的蛋黄飘悬在蛋的中线附近。」— 科普中国《孵化的操作技术（一）》[2]</span></div>
+      <div class="day"><b>腐败蛋（臭蛋 / rot）</b><br>受感染或污染的蛋，可能因细菌繁殖产气而在孵化器内爆裂、污染其他种蛋，发现后立即剔除 [4][5][6]。<span class="credit">原文：「Not discarding eggs that are infertile or dead may result in 'bombs' — eggs that explode in the incubator due to bacterial growth and gases.」— UC Davis《The Science of Incubation》[5]；Texas A&amp;M 将此类归为「Rots: Infected or contaminated eggs」[6]</span></div>
+    </div>
+    <div class="credit">以上判别均据下列权威资料原文整理，未使用第三方图片；实际判断存疑时以开口检查与专业经验为准。</div>
+  </div>
+
+  <div class="card">
+    <h2>照蛋操作要点</h2>
+    <div class="days">
+      <div class="day"><b>环境与光源</b><br>在暗室或遮光处进行；白壳蛋较易照、可更早照，褐壳/深色蛋较晚。可用照蛋灯或聚光手电（纸盒开小孔自制亦可），光源贴蛋的大头（气室端）[3][4]。<span class="credit">原文：「Eggs with white shells are easier to test and can be tested earlier than dark shelled eggs.」「Make a tester or candler by placing a light bulb ... inside a cardboard box. ... A darkened room makes testing easier.」— Mississippi State Univ. Extension [4]</span></div>
+      <div class="day"><b>时间与频次</b><br>常用三次照蛋：头照第 5–6 天查受精，二照第 10–11 天，三照第 17–19 天落盘前查发育；亦有简化为头照 + 落盘两次的流程 [1][2][3]。<span class="credit">原文：「第一次照蛋 是在孵化后5—6天...第二次照蛋 鸡蛋在孵化的11天...第三次照蛋 鸡蛋在孵化的18—19天进行。」— 中国农科院 [1]；「标准流程照蛋三次...采用两次照蛋的简化流程，则第二次照蛋在入孵后第18~19天落盘时进行」— 百度百科 [3]</span></div>
+      <div class="day"><b>控温与卫生</b><br>照蛋时短暂降温（10 分钟以内）不伤胚胎，但勿长时间暴露于强热光源；拿不准时放回孵化器择期复照；及时剔除无精蛋与死胚蛋，减少污染 [4][6]。<span class="credit">原文：「Cooling that occurs for less than 10 minutes during candling does not harm the embryo. However, even a brief period at 104°F kills embryos.」「If you are not sure whether the embryo is alive, place the egg back ... and retest later.」— Texas A&amp;M [6] / Mississippi State [4]</span></div>
+    </div>
+    <div class="credit">以上操作要点据下列权威资料原文整理，未使用第三方图片。</div>
+  </div>
+
+  <div class="card">
+    <h2>权威来源（可点击查看原文）</h2>
+    <div class="cap">以上异常蛋识别与操作要点逐条引自下列资料，编号与上文对应；链接为原文地址，均为农业科研机构 / 高校推广部门 / 政府科普平台</div>
+    <div class="days" style="grid-template-columns:1fr;">
+      <div class="day"><b>[1] 中国农业科学院 · 中国农业科技信息网</b>《春季育雏照蛋的技术》—— 三次照蛋时间、无精蛋/死精蛋/发育迟缓与死胚的透视特征<br><a href="https://cast.caas.cn/kj/syjs/yzyjs/6a108d80643444ffb2a2f9e5701ac186.html" target="_blank" rel="noopener">cast.caas.cn/kj/syjs/yzyjs/6a108d80643444ffb2a2f9e5701ac186.html</a></div>
+      <div class="day"><b>[2] 科普中国（中国科协）</b>《孵化的操作技术（一）》—— 验蛋次数、无精蛋/死精蛋/散黄蛋特征<br><a href="https://www.kepuchina.cn/article/articleinfo?ar_id=154506&business_type=100&classify=0" target="_blank" rel="noopener">kepuchina.cn/article/articleinfo?ar_id=154506</a></div>
+      <div class="day"><b>[3] 百度百科</b>「照蛋」词条 —— 三次照蛋 / 两次简化流程、正常胚蛋与无精蛋/死胚蛋特征、操作方法<br><a href="https://wapbaike.baidu.com/view/5089413.htm" target="_blank" rel="noopener">wapbaike.baidu.com/view/5089413.htm</a></div>
+      <div class="day"><b>[4] Mississippi State University Extension（密西西比州立大学推广站）</b>Testing incubated eggs for embryo development —— 无精蛋/活胚/死胚血环的英文原文、暗室与自制照蛋器<br><a href="https://extension.msstate.edu/agriculture/livestock/poultry/testing-incubated-eggs-for-embryo-development" target="_blank" rel="noopener">extension.msstate.edu/agriculture/livestock/poultry/testing-incubated-eggs-for-embryo-development</a></div>
+      <div class="day"><b>[5] UC Davis 兽医学院家禽医学实验室 / UC ANR</b>《The Science of Incubation》—— 照蛋最佳日龄（第 7、10、18 天）、无精蛋与死胚（血环、气室下气泡、粘壳、无生长）判别、未剔除会形成「bombs」爆裂蛋。<br>原文 PDF：<a href="https://ucanr.edu/sites/default/files/2015-03/209956.pdf" target="_blank" rel="noopener">ucanr.edu/sites/default/files/2015-03/209956.pdf</a>（部分地区可能不可达，可用标题检索全文）</div>
+      <div class="day"><b>[6] Texas A&amp;M AgriLife Extension（德州农工大学推广系统）</b>《Incubating and Hatching Eggs》(POSC-PU-018) —— 照蛋降温 10 分钟内无害、死胚/无精蛋分类（Early dead / Rots 等）。<br>原文 PDF：<a href="https://cdn-de.agrilife.org/extension/departments/posc/posc-pu-018/publications/files/incubating-and-hatching-eggs.pdf" target="_blank" rel="noopener">cdn-de.agrilife.org/.../incubating-and-hatching-eggs.pdf</a>（部分地区可能不可达，可用标题检索全文）</div>
+    </div>
+    <div class="credit">来源链接均为公开发布的科研 / 高校推广 / 政府科普资料；如无法打开，可将标题复制到搜索引擎检索。本页为学习交流用途的整理，不改写原文含义。</div>
+  </div>
+
+  <div class="card">
+    <div class="note">
+      <p><b>来源与版权说明</b>：本页图片来源于网络，版权归原作者所有，如有侵权请联系删除。</p>
+      <p>说明：不同品种、孵化温湿度与照蛋灯亮度会使实际影像略有差异。第 18 天落盘（移入出雏机）之后不便再取出照蛋，故无更后期实拍。判断存疑时以开口检查与专业经验为准。配合本站「鸡胚胎发育过程」视频一起看效果更好。</p>
+    </div>
+  </div>
+</div>
+
+<div id="lb"><img id="lbimg" src="" alt=""><div class="lcap" id="lbcap"></div><div class="lhint" id="lbhint">点击图片放大 / 还原 · 点击空白处关闭</div></div>
+
+<script>
+const B2='https://b2.10704002.xyz/documents/candling/anatomy/';
+const IMG_CREDIT='素材来源于网络:Hincubate《Chicken Embryonic Development》(原站 hincubate.com 已失效),版权归原作者所有;仅用于孵化学习交流,如涉侵权请联系本站删除';
+const TXT_CREDIT='文字俗称与观察记录来源：本站「照蛋观察实拍图」出差报告';
+// 完整 1–21 天，按发育阶段分组（来自报告一手观察记录）
+const STAGES=[
+  {
+    tag:'早期 · 第 1–7 天', cls:'',
+    desc:'血岛出现 → 血管伸展 → 明显眼点 → 胚体沉入羊水。此阶段抽照可计算受精率。',
+    days:[
+      ['第1天','<b>血岛</b>','胚盘边缘出现“血岛”红点，体积微小，照蛋通常看不到，需解剖才可见。'],
+      ['第2天','<b>樱桃珠</b>','可见卵黄囊血管区，俗称“樱桃珠”；胚盘呈稍大的白/淡黄圆盘。'],
+      ['第3天','<b>蚊子珠</b>','可见胚与伸展的卵黄囊血管，形似蚊子，俗称“蚊虫珠”。'],
+      ['第4天','<b>小蜘蛛</b>','胚与卵黄膜血管形似蜘蛛，蛋黄不易转动。'],
+      ['第5天','<b>单珠 / 黑眼</b>','可见明显黑色眼点，是第5天典型特征。'],
+      ['第6天','<b>双珠</b>','头部与躯干呈两个小圆团；血丝增多、眼点更黑。'],
+      ['第7天','<b>沉</b>','胚沉入羊水中不易看清，半个蛋面布满血管（此日抽照计算受精率）。']
+    ],
+    anat:[1,7]
+  },
+  {
+    tag:'中期 · 第 8–14 天', cls:'s2',
+    desc:'尿囊血管迅速扩展并合拢，蛋面布满血管、透光度逐渐变差。',
+    days:[
+      ['第8天','<b>浮</b>','胚在羊水中浮沉、时隐时现；背面蛋黄不易晃动，“边口发硬”。'],
+      ['第9天','<b>窜筋</b>','尿囊血管伸展越过卵黄囊，卵黄两边易晃动。'],
+      ['第10天','<b>合拢</b>','尿囊血管在蛋小头合拢，除气室外整个蛋布满血管。'],
+      ['第11天','血管加粗、色加深','较前一日血管明显加粗、颜色变深。'],
+      ['第12天','黑色部分增多','更难照透，黑影增多、透光度变差。'],
+      ['第13天','<b>小白果</b>','小头发亮区域随胚龄增大而逐渐减少。'],
+      ['第14天','<b>大白果</b>','小头难照透、亮区少于1/5；常改从气室侧照，亮区约1/2。']
+    ],
+    anat:[8,14]
+  },
+  {
+    tag:'后期 · 第 15–21 天', cls:'s3',
+    desc:'气室扩大偏斜直至封门、斜口，随后闪毛、啄壳、出雏。第18天落盘。',
+    days:[
+      ['第15天','<b>偏口</b>','气室扩大并开始偏斜；小头透光很少、发暗发红。'],
+      ['第16天','<b>大偏口</b>','气室偏斜更大（图为同一颗种蛋四周旋转拍摄）。'],
+      ['第17天','<b>封门 / 红口</b>','锐端看不到发亮部分，俗称“封门/净清”；气室边缘发红。'],
+      ['第18天','<b>斜口</b>','气室显著增大且倾斜；此后落盘入出雏机，不便再照。'],
+      ['第19–21天','闪毛 · 啄壳 · 出雏','气室见翅膀、喙、颈部黑影闪动；随后啄壳、大批出雏。']
+    ],
+    anat:[15,21]
+  }
+];
+
+function anatImgs(a,b){
+  let h='<div class="subhead">鸡胚解剖形态图（第 '+a+'–'+b+' 天，点击放大）</div><div class="anat">';
+  for(let i=a;i<=b;i++){
+    const fn='day-'+String(i).padStart(2,'0')+'.png?v=3';
+    h+=`<div class="anat-item"><img src="${B2}${fn}" alt="鸡胚解剖形态 第${i}天" data-cap="鸡胚解剖形态 第${i}天｜${IMG_CREDIT}"><div class="anat-cap">第${i}天</div></div>`;
+  }
+  return h+'</div><div class="credit">'+IMG_CREDIT+'</div>';
+}
+
+let html='';
+STAGES.forEach((s)=>{
+  html+=`<div class="card"><div class="stage-tag ${s.cls}">${s.tag}</div><div class="stage-desc">${s.desc}</div>`;
+  html+='<div class="subhead">逐天照蛋要点</div><div class="days">';
+  s.days.forEach(d=>{ html+=`<div class="day"><b>${d[0]}</b> · <span class="slang">${d[1]}</span><br>${d[2]}</div>`; });
+  html+='</div><div class="credit">'+TXT_CREDIT+'</div>'+anatImgs(s.anat[0],s.anat[1])+'</div>';
+});
+document.getElementById('stages').innerHTML=html;
+
+const lb=document.getElementById('lb'), lbimg=document.getElementById('lbimg');
+let lbScale=1, pinchStart=0, scaleStart=1, didPinch=false;
+function setScale(s){ lbScale=Math.min(4,Math.max(1,s)); lbimg.style.transform='scale('+lbScale+')'; }
+function bindZoom(){
+  document.querySelectorAll('.zoomimg, .anat img').forEach(img=>{
+    img.onclick=()=>{
+      lbimg.src=img.src;
+      document.getElementById('lbcap').textContent=img.dataset.cap||'';
+      setScale(1);
+      lb.style.display='flex';
+    };
+  });
+}
+bindZoom();
+// 点击图片放大/还原（阈值内未发生捏合才算点击）
+lbimg.addEventListener('click',e=>{
+  e.stopPropagation();
+  if(didPinch){ didPinch=false; return; }
+  setScale(lbScale>1?1:2.5);
+});
+// 两指捏合缩放（真机）
+lbimg.addEventListener('touchstart',e=>{
+  if(e.touches.length===2){
+    didPinch=true;
+    pinchStart=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+    scaleStart=lbScale;
+  }
+},{passive:true});
+lbimg.addEventListener('touchmove',e=>{
+  if(e.touches.length===2){
+    const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+    if(pinchStart>0) setScale(scaleStart*d/pinchStart);
+  }
+},{passive:true});
+lb.onclick=()=>{lb.style.display='none';};
+</script>
+</body>
+</html>

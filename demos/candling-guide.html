@@ -67,9 +67,7 @@
   <h1>照蛋图谱 · 鸡胚发育透光对照</h1>
   <div class="subtitle">照蛋（验蛋）时透过光线观察蛋内变化，判断胚胎发育是否正常。下方为逐天标准图例与解剖形态对照，完整展示第 1 天至第 21 天。</div>
   <div class="src">
-    图片来源：Hincubate《Chicken Embryonic Development（Day 1 to Day 21）》——原站 hincubate.com 域名已过期、链接失效，此处仅作出处标注。<br>
-    想看更清晰的逐日鸡胚发育图，可延伸查阅：<a href="https://www.aces.edu/blog/topics/poultry/chicken-embryo-development/" target="_blank" rel="noopener">奥本大学合作推广系统《Chicken Embryo Development》（第 1–21 天，可点开）</a>。<br>
-    文字要点中的俗称与观察记录来自本站「照蛋观察实拍图」出差报告（2026.2.24–4.07 重庆 / 四川 / 扬州）。
+    图片来源：Hincubate《Chicken Embryonic Development（Day 1 to Day 21）》。
   </div>
 
   <div class="card">
@@ -120,7 +118,7 @@
 
   <div class="card">
     <div class="note">
-      <p><b>来源与版权说明</b>：本页全部图片引自 Hincubate 网站《Chicken Embryonic Development（Day 1 to Day 21）》（原站 hincubate.com 域名已过期失效），版权归原作者所有，此处仅用于孵化技术学习与交流，非商业用途；如涉侵权请联系本站删除。各阶段文字要点中的俗称与观察记录来自本站「照蛋观察实拍图」出差报告（2026.2.24–4.07 重庆 / 四川 / 扬州）。</p>
+      <p><b>来源与版权说明</b>：本页图片来源于网络，版权归原作者所有，如有侵权请联系删除。</p>
       <p>说明：不同品种、孵化温湿度与照蛋灯亮度会使实际影像略有差异。第 18 天落盘（移入出雏机）之后不便再取出照蛋，故无更后期实拍。判断存疑时以开口检查与专业经验为准。配合本站「鸡胚胎发育过程」视频一起看效果更好。</p>
     </div>
   </div>
@@ -130,9 +128,8 @@
 
 <script>
 const B2='https://b2.10704002.xyz/documents/candling/anatomy/';
-const IMG_CREDIT='素材来源于网络:Hincubate《Chicken Embryonic Development》(原站 hincubate.com 已失效),版权归原作者所有;仅用于孵化学习交流,如涉侵权请联系本站删除';
-const TXT_CREDIT='文字俗称与观察记录来源：本站「照蛋观察实拍图」出差报告';
-// 完整 1–21 天，按发育阶段分组（来自报告一手观察记录）
+const IMG_CREDIT='素材来源于网络:Hincubate《Chicken Embryonic Development》,版权归原作者所有;仅用于孵化学习交流,如涉侵权请联系本站删除';
+// 完整 1–21 天，按发育阶段分组
 const STAGES=[
   {
     tag:'早期 · 第 1–7 天', cls:'',
@@ -190,7 +187,7 @@ STAGES.forEach((s)=>{
   html+=`<div class="card"><div class="stage-tag ${s.cls}">${s.tag}</div><div class="stage-desc">${s.desc}</div>`;
   html+='<div class="subhead">逐天照蛋要点</div><div class="days">';
   s.days.forEach(d=>{ html+=`<div class="day"><b>${d[0]}</b> · <span class="slang">${d[1]}</span><br>${d[2]}</div>`; });
-  html+='</div><div class="credit">'+TXT_CREDIT+'</div>'+anatImgs(s.anat[0],s.anat[1])+'</div>';
+  html+='</div>'+anatImgs(s.anat[0],s.anat[1])+'</div>';
 });
 document.getElementById('stages').innerHTML=html;
 
